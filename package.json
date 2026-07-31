@@ -9,7 +9,7 @@
     "start": "vercel dev"
   },
   "dependencies": {
+    "@vercel/speed-insights": "^2.0.0",
     "pdf-lib": "^1.17.1"
-  },
-  "devDependencies": {}
+  }
 }
