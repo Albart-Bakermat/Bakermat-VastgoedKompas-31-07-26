@@ -21,7 +21,9 @@ De verbeteragenda toont eerst expliciete onzekerheden rond keuringen en bewijs e
 
 ## Gegevens en beheer
 
-Bij de start geeft de gebruiker toestemming voor het delen van contactgegevens via `/api/lead`. De antwoorden blijven tijdens het invullen in het tabblad. Een pdf-download via `/api/rapport` verwerkt alleen de voor het rapport benodigde gegevens, zonder inzending op te slaan of e-mail te versturen. Met **Rapport delen** bevestigt de gebruiker de verwerking via `/api/result`, met e-mail, pdf-bijlage en optionele opslag. Persoonlijke notities en het werkblad blijven lokaal. De knop **Scan wissen** verwijdert de tabbladsessie.
+Bij de start geeft de gebruiker toestemming voor het delen van contactgegevens via `/api/lead`. Een pdf-download via `/api/rapport` verwerkt alleen de voor het rapport benodigde gegevens, zonder inzending op te slaan of e-mail te versturen. De pdf kan ook in een nieuw tabblad worden geopend.
+
+Met **Rapport delen** bevestigt de gebruiker de verwerking via `/api/result`, met e-mail, pdf-bijlage en optionele opslag. Wie bij de start afzonderlijk kiest voor automatisch delen, kan dit tijdens de scan weer uitzetten. De app verstuurt het rapport dan alleen automatisch bij de eerste opening met alle vragen ingevuld en ten minste één gewaardeerd antwoord. Als de ontvangst niet wordt bevestigd, kan de gebruiker zelf opnieuw delen. Voorbeeldscans worden nooit verzonden via de mailfunctie. Persoonlijke notities en het werkblad blijven lokaal. **Scan wissen** verwijdert de tabbladsessie.
 
 Het beheerdashboard staat op `/admin`. Vul het beheertoken daar in. De CSV-download bevat alle beschikbare versies uit de laatste 500 registraties. Bestaande resultaten blijven behouden.
 
@@ -38,6 +40,28 @@ npm run dev
 Pas de vragen aan in `vragen.js` en de themakoppeling en scoreregels in `model.js`. Wijzig bij inhoudelijke aanpassingen de versie, genereer het vaste voorbeeld met `npm run voorbeeld` en draai de tests opnieuw. De tests gebruiken fictieve gegevens en nagebootste diensten. Gebruik geen echte inzending om een productiepublicatie te controleren.
 
 De bestaande pagina van Bakermat laadt de productie-URL van Vercel in een iframe. Houd deze URL in stand. Controleer na publicatie het menu **Bakermat Vastgoed Kompas**, het voorbeeldrapport, een gewijzigde keuze en de openbare AssetFlow-link.
+
+### Insluiten in JouwWeb
+
+De huidige insluiting laadt steeds de productieversie. Om ook de lege ruimte onder de scan weg te nemen, vervangt u in het HTML-element in JouwWeb de volledige insluiting met de vaste hoogte door onderstaande code. Publiceer vervolgens de pagina. De optie `#autohoogte` geeft aan het bovenliggende venster op bakermatvm.nl alleen de benodigde hoogte door. Bij geblokkeerde scripts blijft de inhoud bereikbaar door te scrollen.
+
+```html
+<iframe id="bakermat-kompas" title="Bakermat VastgoedKompas"
+  style="display:block;width:100%;height:900px;border:0"
+  src="https://bakermat-vastgoed-kompas-pro.vercel.app/#autohoogte"></iframe>
+<script>
+(() => {
+  const frame = document.getElementById('bakermat-kompas');
+  const origin = new URL(frame.src).origin;
+  window.addEventListener('message', event => {
+    if (event.origin !== origin || event.source !== frame.contentWindow) return;
+    const data = event.data;
+    if (data?.type !== 'vastgoedkompas:hoogte' || !Number.isInteger(data.height)) return;
+    frame.style.height = Math.min(60000, Math.max(880, data.height + 2)) + 'px';
+  });
+})();
+</script>
+```
 
 ### Instellingen op Vercel
 

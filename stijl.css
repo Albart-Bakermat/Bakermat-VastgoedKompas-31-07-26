@@ -140,6 +140,9 @@ form{display:grid;gap:14px;margin-top:16px}
 .note{background:#eef4f7;color:#28465a;font-size:.91rem;border-radius:8px;padding:14px 16px}
 .note.warn{background:#fdf3df;color:#734408}
 .note p{color:inherit}
+.note.warn .actions{margin-top:12px;gap:8px}
+.note.warn button{font-size:.87rem;min-height:38px;padding:8px 11px}
+.notice-share{background:var(--light);padding:6px 3%;font-size:.88rem}
 .line{border-top:1px solid #e6ece8;padding:14px 0}
 .line:first-child{border-top:none}
 .line:last-child{padding-bottom:0}
@@ -299,6 +302,10 @@ details[open] summary{margin-bottom:10px}
   *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 .embedded .welcome{width:98%;padding-top:12px}
+.autohoogte .shell{min-height:0}
+.autohoogte .side{height:auto;max-height:860px;align-self:start}
+.autohoogte dialog{margin:18px auto auto;max-height:min(810px,94dvh)}
+.autohoogte #toast:not(:empty){bottom:auto;top:10px}
 .embedded .stage{padding-inline:clamp(16px,3.4vw,36px)}
 .embedded .mast{min-height:78px;padding:12px 0}
 .embedded .logo{max-width:210px}

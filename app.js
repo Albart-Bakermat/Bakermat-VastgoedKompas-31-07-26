@@ -55,7 +55,7 @@ function help(){
     <h3>Waar komt de score vandaan?</h3><p>A telt voor 100 punten, B voor 80, C voor 60, D voor 40 en E voor 20. Alle gewaardeerde antwoorden tellen even zwaar. De percentages zijn afgerond. De kwalificatie volgt uit het ongeronde gemiddelde.</p>
     <div class="responses">${levels.map((text,i)=>`<div class="line splitline"><strong>${text}</strong><span>${i? 'Boven '+i*20+' t/m ':'Tot en met '}${(i+1)*20}%</span></div>`).join('')}</div>
     <p>Open, onbekend en niet van toepassing blijven apart zichtbaar en tellen niet mee in het gemiddelde. Bij open of onbekende vragen ziet u een deelresultaat. Een score is een zelfbeoordeling. De scan toetst geen bouwkundige staat of wettelijke naleving.</p>
-    <h3>Uw gegevens</h3><p>Bij de start deelt u uw contactgegevens met Bakermat. U ziet vóór verzending van uw rapport welke informatie u deelt. Het voorbeeld gebruikt fictieve gegevens. De AssetFlow-demo opent afzonderlijk en ontvangt geen antwoorden.</p>
+    <h3>Uw gegevens</h3><p>Bij de start deelt u uw contactgegevens met Bakermat. U kunt uw antwoorden en score later zelf delen of bij de start kiezen voor eenmalige verzending van het ingevulde rapport. Een pdf-download wordt apart verwerkt, zonder opslag of e-mail. Het voorbeeld gebruikt fictieve gegevens. De AssetFlow-demo opent afzonderlijk en ontvangt geen antwoorden.</p>
     <p class="small">Vragenlijst ${VERSION} · De vraagteksten en een deel van de antwoordkeuzes zijn herzien. Vergelijk uitkomsten met een eerdere versie per vraag.</p>
     <div class="actions">${button('close','Sluiten','primary')}${demo('soft')}</div>`);
 }
@@ -66,16 +66,16 @@ function overview(i){
     <div class="actions">${button('start:'+i,'Begin met dit thema','primary','ClipboardCheck')}${button('close','Terug')}</div>`);
 }
 function start(i){
-  sample=false;
   const idx=mine?mine.answers.findIndex((v,j)=>!v&&(i==null||Math.floor(j/15)===i)):-1;
   current=idx>=0?idx:(i||0)*15;
-  if(mine){go(idx<0&&i==null?'report':'scan');return}
+  if(mine){sample=false;go(idx<0&&i==null?'report':'scan');return}
   modal('Start het VastgoedKompas',`<p>${i==null?'U start met organisatie en capaciteit.':'U start met '+themes[i].title+'.'} U kunt steeds naar een ander thema gaan.</p>
     <form id="lead">
       <label class="field">Naam<input required autocomplete="name" name="naam" maxlength="96" placeholder="Uw naam" pattern=".*\\S.*"></label>
       <label class="field">Zakelijk e-mailadres<input required autocomplete="email" type="email" pattern=".+@.+[.].+" name="email" maxlength="180" placeholder="naam@organisatie.nl"></label>
       <label class="field">Organisatie (optioneel)<input autocomplete="organization" name="organisatie" maxlength="120" placeholder="Uw organisatie"></label>
-      <label class="check"><input type="checkbox" required name="toestemming"><span>Ik geef Bakermat Vastgoedmanagement toestemming om mijn contactgegevens te ontvangen en te gebruiken voor opvolging van de scan. Bij ‘Rapport delen’ stuur ik ook mijn antwoorden en resultaten naar Bakermat. Een pdf-download wordt apart verwerkt, zonder e-mail of opslag van de scan.</span></label>
+      <label class="check"><input type="checkbox" required name="toestemming"><span>Bakermat Vastgoedmanagement mag mijn contactgegevens ontvangen en gebruiken voor opvolging van de scan.</span></label>
+      <label class="check"><input type="checkbox" name="automatisch"><span>Stuur mijn antwoorden en score eenmalig naar Bakermat zodra ik het rapport met alle 135 vragen ingevuld open. <strong>Optioneel.</strong> U kunt het rapport ook zelf delen.</span></label>
       <div class="error" role="alert"></div><button class="primary" type="submit">Start met de vragen</button>
     </form>
     <p class="small">Eerst rondkijken? ${button('example','Bekijk het fictieve voorbeeld','plain')}</p>`);
@@ -98,7 +98,7 @@ dialog.addEventListener('submit',async e=>{
   const date=new Date().toISOString();
   try{
     await send('lead',{...contact,bron:'Bakermat VastgoedKompas',versie:VERSION,pagina:location.origin+location.pathname,datum:date});
-    mine={contact,date,answers:cleanAnswers([]),context:{},notes:{},revision:0};
+    mine={contact,date,answers:cleanAnswers([]),context:{},notes:{},revision:0,autoShare:fields.has('automatisch')};
     sample=false;save();dialog.close();go('scan');
   }catch{
     form.querySelector('.error').textContent='Uw aanmelding is niet bevestigd. Controleer uw verbinding en probeer het opnieuw of neem contact op via info@bakermatvm.nl.';
@@ -137,6 +137,7 @@ function shell(r){
         ${button('help','<span class="mobile-hide">Uitleg</span>','plain','CircleHelp','aria-label="Uitleg"')}
         ${sample?button('home','Sluit voorbeeld','soft'):button('report','Rapport','primary')}
       </header>
+      ${!sample&&s.autoShare?`<div class="notice-share no-print">Bij het openen van het volledig ingevulde rapport deelt u uw antwoorden en score eenmalig met Bakermat. ${button('manual','Automatisch delen uitzetten','plain')}</div>`:''}
       <article class="content" id="content"></article>
     </main>
   </div>`;
@@ -211,6 +212,7 @@ function dashboard(r,report=false){
   const more=report?`<div class="actions">${button('pdf','Download pdf','primary','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
   return `<div class="printinfo">Bakermat VastgoedKompas · ${VERSION}</div>`+heading(headingText,desc,more)+`
   <div class="stack">
+    ${report?'<div id="pdfReady" class="note no-print" role="status" hidden></div>':''}
     ${sample?'<div class="note no-print">Dit voorbeeld gebruikt fictieve gegevens van De Waterlinie. Probeer een ander antwoord en bekijk het effect. Uw eigen scan blijft apart.</div>':''}
     ${report&&!sample?`<div class="note no-print">${s.sent===s.revision?'Deze versie is gedeeld met Bakermat.':r.num?'Kies ‘Rapport delen’ om de antwoorden en het resultaat met Bakermat te delen. Uw notities en uitgangspunten blijven in dit tabblad.':'Kies minstens één inhoudelijk antwoord (A t/m E) om een rapport te maken.'}</div>`:''}
     <div class="metrics">
@@ -219,7 +221,8 @@ function dashboard(r,report=false){
       ${metric('Onbekend',r.unknown,'Nog na te vragen','review:unknown','CircleHelp')}
       ${metric('Open vragen',r.open,r.excluded+' niet van toepassing','review:open','CircleDashed')}
     </div>
-    ${r.verification.length?`<div class="note warn"><strong>Controleer het bewijs</strong><p>Bekijk de onderbouwing van ${r.verification.map(q=>button('q:'+q.i,'vraag '+q.n,'plain')).join(' ')}. De gemiddelde score zegt niets over de geldigheid van een keuring.</p></div>`:''}
+    ${r.verification.length?`<div class="note warn"><strong>Controleer het bewijs</strong><p>Een gemiddelde score zegt niets over de geldigheid van een keuring. Vergelijk deze antwoorden met de bijbehorende documenten.</p>
+      <div class="actions">${r.verification.map(q=>button('q:'+q.i,({103:'Certificaten',111:'Energieverplichtingen',119:'Keuringsbewijs'})[q.n]+' · vraag '+q.n)).join('')}</div></div>`:''}
     <div class="split">
       <div class="stack">
         ${profile(r)}
@@ -282,7 +285,13 @@ function context(){
       <div class="actions" style="margin-top:16px"><button type="submit" class="primary">${icon('Download')}Werkdocument downloaden (.csv)</button>${button('dashboard','Naar overzicht')}</div></section>
     </form>${assetflow()}</div>`;
 }
+let reportURL;
+function releaseReport(){
+  if(reportURL)URL.revokeObjectURL(reportURL);
+  reportURL=null;
+}
 function go(to){
+  releaseReport();
   if(dialog.open)dialog.close();
   if(to==='home'){home();jumpTop();return}
   if(!active())return start();
@@ -292,6 +301,11 @@ function go(to){
   $('content').innerHTML=({scan:question,review,plan,context,dashboard,report:r=>dashboard(r,true)})[to](r);
   jumpTop();
   $('content').querySelector(page==='scan'?'legend':'h1').focus({preventScroll:true});
+  if(to==='report'&&!sample&&mine.autoShare===true&&!r.open&&r.num>0&&!sending){
+    mine.autoShare=false;save();
+    modal('Rapport delen met Bakermat','<p role="status">Uw ingevulde rapport wordt eenmalig verstuurd zoals u bij de start heeft gekozen.</p>');
+    submitReport(null,true);
+  }
 }
 function pick(code){
   const s=active();
@@ -347,16 +361,24 @@ function askSend(){
     ${r.partial?'<p class="note warn">Dit is een deelresultaat. U kunt eerst terug naar de open vragen.</p>':''}
     <div class="error" role="alert"></div><div class="actions">${button('confirmSend','Verstuur rapport','primary','Send')}${button('close','Annuleren')}</div>`);
 }
-async function submitReport(el){
+async function submitReport(el,auto=false){
   if(sample||!mine||sending||!stats().num)return;
   const s=mine,revision=s.revision;
-  sending=true;el.disabled=true;el.textContent='Verwerken…';
+  sending=true;
+  if(el){el.disabled=true;el.textContent='Verwerken…'}
   try{
     const response=await send('result',{...s.contact,keuzes:s.answers,versie:VERSION,pagina:location.origin+location.pathname,datum:s.date});
-    s.sent=revision;save();
+    s.sent=revision;
+    if(!s.answers.includes(''))s.autoShare=false;
+    save();
     if(dialog.open)dialog.close();
     go('report');toast(response.mailed===false?'Rapport opgeslagen. E-mail is niet ingesteld.':'Uw resultaat is verwerkt door Bakermat.');
   }catch{
+    if(auto){
+      go('report');
+      modal('Verzending niet bevestigd','<p>Uw antwoorden blijven in dit tabblad. U kunt het opnieuw proberen met ‘Rapport delen’.</p>'+button('close','Terug naar rapport','primary'));
+      return;
+    }
     const error=dialog.querySelector('.error');
     if(error)error.textContent='De ontvangst is niet bevestigd. Uw antwoorden blijven beschikbaar. Probeer het later opnieuw of bel 06 43 01 33 27.';
     el.textContent='Opnieuw proberen';el.disabled=false;
@@ -365,17 +387,26 @@ async function submitReport(el){
 async function pdf(el){
   const s=active();
   if(!stats().num)return;
+  const isExample=sample, fixed=isExample&&s.revision===0;
   el.disabled=true;
   const old=el.innerHTML;
   el.textContent='Rapport maken…';
   try{
-    const response=sample&&s.revision===0?await fetch('/voorbeeldrapport.pdf'):await fetch('/api/rapport',{
+    const response=fixed?await fetch('/voorbeeldrapport.pdf'):await fetch('/api/rapport',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({versie:VERSION,naam:s.contact.naam,organisatie:s.contact.organisatie,datum:s.date,keuzes:s.answers,voorbeeld:sample})
     });
     if(!response.ok||!response.headers.get('content-type')?.includes('application/pdf'))throw Error();
-    saveBlob(await response.blob(),'Bakermat-VastgoedKompas'+(sample?'-voorbeeld':'')+'.pdf');
+    const blob=await response.blob();
+    if(!el.isConnected)return;
+    releaseReport();
+    if(!fixed)reportURL=URL.createObjectURL(blob);
+    const ready=$('pdfReady');
+    ready.innerHTML=`<strong>Uw pdf staat klaar.</strong> Geen download? <a target="_blank" rel="noopener noreferrer" href="${fixed?'/voorbeeldrapport.pdf':esc(reportURL)}">Open de pdf in een nieuw tabblad</a>.`;
+    ready.hidden=false;
+    saveBlob(blob,'Bakermat-VastgoedKompas'+(isExample?'-voorbeeld':'')+'.pdf');
   }catch{
+    if(!el.isConnected)return;
     modal('Pdf via afdrukken',`<p>De pdf-service reageert niet. Via het afdrukvenster kunt u de samenvatting als pdf bewaren.</p><div class="actions">${button('print','Afdrukvenster openen','primary','Printer')}${button('close','Sluiten')}</div>`);
   }finally{el.disabled=false;el.innerHTML=old}
 }
@@ -415,6 +446,7 @@ function handle(act,el){
     case 'reset':return modal('Uw scan wissen?',`<p>Dit verwijdert uw antwoorden en notities uit dit tabblad. Gegevens die u al heeft gedeeld met Bakermat blijven daar bewaard.</p><div class="actions">${button('close','Annuleren')}${button('erase','Wis deze scan','primary')}</div>`);
     case 'erase':if(!sample){mine=null;try{sessionStorage.removeItem(key)}catch{}go('home')}return;
     case 'send':return askSend();
+    case 'manual':if(!sample&&mine){mine.autoShare=false;save();el.closest('.notice-share').remove();toast('U bepaalt zelf wanneer u het rapport deelt.')}return;
     case 'confirmSend':return submitReport(el);
     case 'pdf':return pdf(el);
     case 'print':dialog.close();window.print();return;
@@ -434,4 +466,20 @@ document.addEventListener('keydown',e=>{
   }
 });
 home();
+
+// Only the opt-in Bakermat embed needs the content height. Never send scan data.
+if(inFrame && location.hash==='#autohoogte' && 'ResizeObserver' in window){
+  const parentOrigin=new URL(document.referrer||location.href).origin;
+  if(['https://www.bakermatvm.nl','https://bakermatvm.nl'].includes(parentOrigin)){
+    document.documentElement.classList.add('autohoogte');
+    let lastHeight=0;
+    new ResizeObserver(()=>{
+      const height=Math.ceil(document.body.getBoundingClientRect().height);
+      if(height!==lastHeight){
+        window.parent.postMessage({type:'vastgoedkompas:hoogte',height},parentOrigin);
+        lastHeight=height;
+      }
+    }).observe(document.body);
+  }
+}
 
