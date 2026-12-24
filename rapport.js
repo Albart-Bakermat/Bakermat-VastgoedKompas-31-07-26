@@ -16,7 +16,7 @@ const amount=s=>points(s.earned)+' / '+points(s.possible);
 export function scaleTable(s){
   const active=band(s?.mean);
   return `<div class="grades">${scale.map((g,i)=>`<div class="grade tone${i} ${active===i?'here':''}">
-    <span>${g.range}</span><div><b>${g.level}</b>${active===i?' · Uw score':''}<small>${lights[i]} · ${g.label}</small></div></div>`).join('')}</div>`;
+    <span>${g.range}</span><div><b>${g.level}</b>${active===i?' · Uw score':''}<small>${lights[i]} · ${g.label}</small><p>${g.plain}</p><p><strong>Volgende stap</strong> · ${g.next}</p></div></div>`).join('')}</div>`;
 }
 const levelCards=()=>`<div class="level-cards">${layers.map((l,i)=>`<div>
   <div class="overline">0${i+1} · ${l.name}</div><h3>${l.focus}</h3>
@@ -35,6 +35,9 @@ export function methodDetails(s){
     <p class="note"><strong>${method.formula}</strong><br>${s?.num?'Uw berekening · '+calculation(s):'Rekenvoorbeeld per thema · 1.050 ÷ 1.500 × 100% = 70%'}</p>
     <p>${method.missing} Het laagste antwoord is E met 20 punten.</p>
     <h3>De vijf gezondheidsniveaus</h3>${scaleTable(s)}<p>${method.meaning}</p>
+    <h3>Hoe kiezen we de eerste stap?</h3>
+    <p>We zoeken het laagst scorende thema met minstens acht beoordeelde vragen en een antwoord van 60 punten of minder. Daarna kijken we wat daarvoor eerst nodig is, zoals een betrouwbare objectlijst of een budgetbesluit. Een open controle over keuringen of verplichtingen blijft altijd apart zichtbaar.</p>
+    <p>We adviseren eerst meer informatie te verzamelen als minder dan de helft van de vragen is beoordeeld, in totaal of op één van de drie niveaus. Dit geldt ook als binnen een thema minder dan de helft van de toepasselijke vragen is beoordeeld of als elk thema met een verbeterpunt minder dan acht scores heeft. Als alle beoordeelde antwoorden A of B zijn, volgt een praktijktoets. De termijnen en aantallen in het advies zijn voorstellen die u kunt aanpassen.</p>
     <h3>Hoe onderbouwt u de uitkomst?</h3>
     <p>${method.evidence}</p><p>${method.scope}</p></div>`;
 }
@@ -52,11 +55,12 @@ export function health(r){
       <div class="score-num"><span class="overline">Gezondheidsscore</span><strong>${percent(r.mean)}</strong>
         <span>${scoreStatus(r)}</span>${r.num?`<span class="light-name">Stoplicht · ${lightOf(r.mean)}</span>`:''}</div>
       <div class="score-reading">
-        <h2>${grade?grade.level+' · '+grade.label:'Hoe staat uw vastgoedorganisatie ervoor?'}</h2>
-        <p>${r.meaning}</p>
+        <h2>${grade?grade.level+' · '+(r.plan.limited?'alleen beoordeelde vragen':grade.label):'Hoe staat uw vastgoedorganisatie ervoor?'}</h2>
+        <p>${r.plan.limited&&r.num>=r.total/2?'De score geldt alleen voor de beoordeelde vragen. Vul de ontbrekende onderdelen aan voordat u de hele organisatie beoordeelt.':r.meaning}</p>
         <div class="ruler" aria-label="Gezondheidsniveaus">${scale.map((g,i)=>`<span class="tone${i} ${i===band(r.mean)?'here':''}">${g.range}<small>${lights[i]}</small></span>`).join('')}</div>
       </div>
     </div>
+    <details class="score-guide"><summary>Wat betekent elk gezondheidsniveau?</summary>${scaleTable(r)}</details>
     <div class="score-foot splitline"><span>${r.num?calculation(r):'Per vraag maximaal 100 punten'} · ${coverage(r)}</span><button class="plain" data-act="help" type="button">${icon('CircleHelp')}Toelichting op de score</button></div>
     ${r.num&&r.num<r.total?`<p class="small">${r.unknown} onbekend, ${r.open} open en ${r.excluded} niet van toepassing. Deze vragen blijven buiten de berekening. Het volledige maximum is 13.500 punten.</p>`:''}
   </section>`;
@@ -104,26 +108,54 @@ export function themeProfile(r,report){
 }
 export function management(r){
   if(!r.num)return '';
-  return `<section class="card management"><h2>Wat betekent dit voor uw organisatie?</h2>
-    <div class="brief"><div><h3>Wat gaat goed?</h3><p>${r.insight.good}</p></div>
-    <div><h3>Waar kunt u bijsturen?</h3><p>${r.insight.improve}</p></div></div>
-    <p class="small">${method.scope}</p></section>`;
+  const a=r.plan;
+  return `<section class="card management">
+    <div class="overline">${a.limited?'Voorlopig advies':r.partial?'Eindadvies op basis van uw antwoorden':'Ons eindadvies'}</div>
+    <h2>${a.title}</h2><p class="decision">${a.decision}</p>
+    <h3>Waarom hier beginnen?</h3><p>${a.why}</p>
+    <p>${a.context}</p><p>${a.strength}</p>${a.growth?`<p>${a.growth}</p>`:''}
+    <div class="target"><h3>${a.limited?'Wat heeft u nodig?':'Waaraan merkt u dat het werkt?'}</h3><p>${a.measure}</p></div>
+    <div class="actions no-print"><button class="plain" data-act="appointment" type="button">${icon('MessagesSquare')}Bereid uw vervolgafspraak met Bakermat voor</button></div>
+  </section>`;
 }
 export function development(r){
-  return `<section class="card development"><h2>Prioriteiten voor de ontwikkeling van uw organisatie</h2>
-    <p>${r.development.length?'We kiezen per thema het laagste antwoord van 60 punten of minder en zetten de laagste themascore voorop. Daarna volgen openstaande controles. De termijnen zijn een voorstel. Toets urgentie, gevolgen en beschikbare capaciteit met uw team.':'Controleer of de uitkomst overeenkomt met de praktijk en leg vast wie de volgende meting voorbereidt.'}</p>
-    ${r.development.map(d=>`<div class="priority">
-      <b class="rank">0${d.rank}</b><div><div class="splitline"><h3>${d.name} · ${d.score}</h3><span class="tag">${d.when}</span></div>
-      <p class="small">${d.layer} · ${d.owner} · ${d.coverage}</p>
-      <p>${d.why}</p><p><strong>${d.action}</strong></p><p>Beoogd resultaat · ${d.output}</p>
-      <button class="plain" data-act="q:${d.question}" type="button">Bekijk vraag ${d.question}</button></div>
-    </div>`).join('')}</section>`;
+  if(!r.num)return '';
+  const a=r.plan;
+  return `<section class="card development">
+    <div class="overline">Voorstel voor uw organisatie</div>
+    <h2>${a.limited?'Stappenplan voor een bruikbare beoordeling':'Uw stappenplan voor gezond vastgoedbeheer'}</h2>
+    <p>${a.guard}</p>
+    ${a.steps.map((s,i)=>`<div class="priority">
+      <b class="rank">0${i+1}</b><div><div class="splitline"><h3>${s.title}</h3><span class="tag">${s.when}</span></div>
+      <p class="step-owner">${s.owner}</p><p>${s.action}</p>
+      <p><strong>Resultaat</strong> · ${s.output}</p></div>
+    </div>`).join('')}
+    <div class="target"><h3>${a.limited?'Na de werksessie':'Na de proef'}</h3><p>${a.follow}</p></div>
+    <p class="small">De planning, rollen en aantallen zijn een voorstel. Stem ze af op de risico’s en de tijd die uw team beschikbaar heeft.</p>
+    ${!a.limited&&r.development.length?`<details class="source-actions no-print"><summary>Bekijk de onderliggende verbeterpunten</summary>
+      <p>Deze punten verklaren waar de scan aanleiding geeft om verder te kijken. Bespreek welke acties bij de eerste opdracht horen.</p>
+      ${r.development.map(d=>`<div class="line"><h3>${d.name} · ${d.score}</h3>
+      <p>${d.why}</p><p>${d.action}</p>
+      <button class="plain" data-act="q:${d.question}" type="button">Bekijk vraag ${d.question}</button></div>`).join('')}
+    </details>`:''}
+  </section>`;
 }
 export function advice(r){
-  return `<section class="card takeaway"><div class="overline">Advies voor uw organisatie</div><h2>Uw eerste vervolgstap</h2>
-    <p>${r.advice}</p>
-    <p>Wilt u samen bepalen waar u begint? Bespreek de uitkomst met Bakermat. Neem uw rapport, het onderhoudsplan en de jaarbegroting mee om één prioriteit te vertalen naar een uitvoerbare afspraak.</p>
-    <div class="actions"><a class="primary" href="${CONTACT}" target="_blank" rel="noopener noreferrer">Maak een afspraak met Bakermat Vastgoedmanagement</a></div>
-    <small>Via het contactformulier vraagt u een gesprek aan. Uw rapport wordt niet meegestuurd.</small></section>`;
+  if(!r.num)return '';
+  const a=r.plan;
+  return `<section class="card takeaway" tabindex="-1" id="appointment">
+    <div class="overline">Vervolgafspraak met Bakermat Vastgoedmanagement</div>
+    <h2>${a.issue}</h2>
+    <p>Een adviseur van Bakermat kan met u de oorzaken onderzoeken en bepalen wat uw team direct kan doen en waar een besluit van de leiding nodig is.</p>
+    <dl class="analysis-items">
+      <div><dt>Nodig uit</dt><dd>${a.people}.</dd></div>
+      <div><dt>Neem mee</dt><dd>Uw eindadvies, ${a.bring}.</dd></div>
+      <div><dt>Doel van de afspraak</dt><dd>${a.contactOutcome}</dd></div>
+    </dl>
+    <div class="actions"><a class="primary" href="${CONTACT}" target="_blank" rel="noopener noreferrer">Maak een afspraak met Bakermat Vastgoedmanagement</a>
+      <button type="button" class="soft" data-act="copyRequest">Kopieer gespreksvraag</button></div>
+    <div id="copyStatus" role="status" hidden></div>
+    <small>U vraagt de afspraak aan via het contactformulier. Plak daar desgewenst de gespreksvraag. Uw rapport wordt niet meegestuurd.</small>
+    <div class="printinfo">www.bakermatvm.nl/contact · info@bakermatvm.nl · 06 43 01 33 27</div>
+    </section>`;
 }
-

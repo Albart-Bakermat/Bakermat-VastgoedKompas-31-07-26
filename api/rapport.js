@@ -8,9 +8,10 @@ export default async function handler(req,res) {
   const data=readScan(req.body);
   if(!data)return res.status(400).json({error:'Ongeldige of lege scan.'});
   try {
-    const pdf=await createResultPdf(data);
+    const beknopt=req.body.beknopt===true;
+    const pdf=await createResultPdf(data,{beknopt});
     res.setHeader('Content-Type','application/pdf');
-    res.setHeader('Content-Disposition','attachment; filename="Bakermat-VastgoedKompas.pdf"');
+    res.setHeader('Content-Disposition','attachment; filename="Bakermat-VastgoedKompas'+(beknopt?'-advies':'')+'.pdf"');
     return res.status(200).send(pdf);
   } catch {
     return res.status(500).json({error:'Rapport niet beschikbaar.'});

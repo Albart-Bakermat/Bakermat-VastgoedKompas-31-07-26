@@ -46,7 +46,7 @@ function home(){
   $('start').innerHTML=icon('ClipboardCheck')+(mine?'Hervat de scan':'Start de scan');
   $('example').insertAdjacentHTML('afterbegin',icon('FileText'));
   const r=analyse(mine?.answers);
-  $('guide').innerHTML=`<span>${icon('Layers')}9 thema’s</span><span>${icon('ListChecks')}${mine?r.done+' van ':''}135 vragen</span><a href="/voorbeeldrapport.pdf" target="_blank" rel="noopener noreferrer">${icon('FileDown')}Voorbeeldrapport (pdf)</a>${button('help','Werkwijze en score','plain push','CircleHelp')}`;
+  $('guide').innerHTML=`<span>${icon('Layers')}9 thema’s</span><span>${icon('ListChecks')}${mine?r.done+' van ':''}135 vragen</span><a href="/voorbeeldadvies.pdf" target="_blank" rel="noopener noreferrer">${icon('FileDown')}Voorbeeldadvies (3 pagina’s)</a>${button('help','Werkwijze en score','plain push','CircleHelp')}`;
   $('method').innerHTML=introduction();
   $('asset-info').innerHTML=assetflow();
   $('themes').innerHTML=r.rows.map(t=>button('about:'+t.i,`<i>${icon(t.icon)}</i><span><b>${t.title}</b><small>${t.sub}${mine?' · '+t.done+'/15':''}</small></span>`,'tile')).join('');
@@ -199,22 +199,22 @@ function signal(q,full=false){
 }
 function dashboard(r,report=false){
   const s=active();
-  const headingText=report?(sample?'Voorbeeldrapport':'Gezondheidsrapport vastgoedorganisatie'):'Gezondheid van uw vastgoedorganisatie';
-  const desc=[sample?'Fictief voorbeeld':'Zelfbeoordeling',s.contact.organisatie,date(s.date)].filter(Boolean).join(' · ');
-  const more=report?`<div class="actions">${button('pdf','Download pdf','primary','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
+  const headingText=report?(!r.num?'Uw rapport':r.plan.limited?'Voorlopig advies':'Uw eindadvies'):'Gezondheid van uw vastgoedorganisatie';
+  const desc=[sample?'Voorbeeldrapport · fictief':'Zelfbeoordeling',s.contact.organisatie,date(s.date)].filter(Boolean).join(' · ');
+  const more=report?`<div class="actions">${button('pdfShort','Advies (3 pagina’s)','primary','FileDown',r.num?'':'disabled')}${button('pdf','Volledig rapport','soft','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
   return `<div class="printinfo">Bakermat VastgoedKompas · ${VERSION}</div>`+heading(headingText,desc,more)+`
   <div class="stack">
     ${report?'<div id="pdfReady" class="note no-print" role="status" hidden></div>':''}
-    ${sample?'<div class="note no-print">Dit is een fictieve scan. Wijzig een antwoord om het effect op de gezondheidsscore te zien. Uw eigen scan blijft apart.</div>':''}
+    ${sample?'<div class="note no-print">Wijzig een antwoord om te zien hoe de score en het advies veranderen. Uw eigen scan blijft apart.</div>':''}
     ${report&&!sample?`<div class="note no-print">${s.sent===s.revision?'Deze versie is gedeeld met Bakermat.':r.num?'Kies ‘Rapport delen’ om de antwoorden en het resultaat met Bakermat te delen. Uw notities en uitgangspunten blijven in dit tabblad.':'Kies minstens één inhoudelijk antwoord (A t/m E) om een rapport te maken.'}</div>`:''}
+    ${report?management(r):''}
     ${health(r)}
-    ${management(r)}
+    ${r.verification.length?`<div class="note warn"><strong>Controleer het bewijs direct</strong><p>${r.plan.check}</p>
+      <div class="actions">${r.verification.map(q=>button('q:'+q.i,({103:'Certificaten',111:'Energieverplichtingen',119:'Keuringsbewijs'})[q.n]+' · vraag '+q.n)).join('')}</div></div>`:''}
+    ${report?development(r)+advice(r):r.num?`<section class="card"><div class="overline">${r.plan.limited?'Voorlopig advies':'Eindadvies'}</div><h2>${r.plan.title}</h2><p>${r.plan.decision}</p><div class="actions line">${button('report','Bekijk het stappenplan','primary','FileText')}</div></section>`:''}
+    ${report&&r.num?`<div class="report-break"><h2>Onderbouwing van uw advies</h2><p>Vergelijk de drie niveaus en open een thema voor de sterke punten en de verbeteracties.</p></div>`:''}
     ${levelProfile(r)}
     ${themeProfile(r,report)}
-    ${r.verification.length?`<div class="note warn"><strong>Controleer het bewijs</strong><p>Een gemiddelde score zegt niets over de geldigheid van een keuring. Controleer deze antwoorden direct aan de hand van de documenten, los van de voorgestelde planning.</p>
-      <div class="actions">${r.verification.map(q=>button('q:'+q.i,({103:'Certificaten',111:'Energieverplichtingen',119:'Keuringsbewijs'})[q.n]+' · vraag '+q.n)).join('')}</div></div>`:''}
-    ${development(r)}
-    ${advice(r)}
     <div class="metrics report-filters no-print">
       ${metric('Met score',r.num+' / 135',r.done+' keuzes gemaakt','review:rated','ClipboardCheck')}
       ${metric('Onbekend',r.unknown,'Nog na te vragen','review:unknown','CircleHelp')}
@@ -249,7 +249,7 @@ function review(r){
 }
 function plan(r){
   return heading('Verbeteragenda','Bespreek deze voorstellen met de verantwoordelijke collega’s.',button('csv','Download actielijst','primary','Download',r.actions.length?'':'disabled'))+`
-    <div class="stack"><div class="note">We tonen één verbeterpunt per thema, te beginnen met de laagste themascores. Controleer ontbrekend bewijs direct. Bespreek de prioriteiten met uw team.</div>
+    <div class="stack">${development(r)}<div class="note">Hieronder staan de aandachtspunten per thema, van laag naar hoog. ${r.plan.check}</div>
     <section class="card action-list"><h2>Per thema uitgelicht</h2>${r.priorities.map(q=>signal(q,true)).join('')||'<p>'+esc(r.next)+'</p>'}</section>
     ${r.actions.length>r.priorities.length?`<details class="card"><summary>Overige aandachtspunten (${r.actions.length-r.priorities.length})</summary>${r.actions.filter(q=>!r.priorities.includes(q)).map(q=>signal(q,true)).join('')}</details>`:''}
     ${assetflow()}</div>`;
@@ -374,7 +374,19 @@ async function submitReport(el,auto=false){
     el.textContent='Opnieuw proberen';el.disabled=false;
   }finally{sending=false}
 }
-async function pdf(el){
+async function copyRequest(){
+  const target=$('copyStatus'),value=stats().plan.questionText;
+  target.hidden=false;
+  try{
+    await navigator.clipboard.writeText(value);
+    target.textContent='Gespreksvraag gekopieerd. U kunt deze nu in het contactformulier plakken.';
+  }catch{
+    target.innerHTML=`<label class="field">Kopieer deze tekst voor het contactformulier<textarea readonly rows="4">${esc(value)}</textarea></label>`;
+    target.querySelector('textarea').select();
+  }
+}
+async function pdf(el,beknopt=false){
+  const exampleFile=beknopt?'/voorbeeldadvies.pdf':'/voorbeeldrapport.pdf';
   const s=active();
   if(!stats().num)return;
   const isExample=sample, fixed=isExample&&s.revision===0;
@@ -382,9 +394,9 @@ async function pdf(el){
   const old=el.innerHTML;
   el.textContent='Rapport maken…';
   try{
-    const response=fixed?await fetch('/voorbeeldrapport.pdf'):await fetch('/api/rapport',{
+    const response=fixed?await fetch(exampleFile):await fetch('/api/rapport',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({versie:VERSION,naam:s.contact.naam,organisatie:s.contact.organisatie,datum:s.date,keuzes:s.answers,voorbeeld:sample})
+      body:JSON.stringify({versie:VERSION,naam:s.contact.naam,organisatie:s.contact.organisatie,datum:s.date,keuzes:s.answers,voorbeeld:sample,beknopt})
     });
     if(!response.ok||!response.headers.get('content-type')?.includes('application/pdf'))throw Error();
     const blob=await response.blob();
@@ -392,9 +404,9 @@ async function pdf(el){
     releaseReport();
     if(!fixed)reportURL=URL.createObjectURL(blob);
     const ready=$('pdfReady');
-    ready.innerHTML=`<strong>Uw pdf staat klaar.</strong> Geen download? <a target="_blank" rel="noopener noreferrer" href="${fixed?'/voorbeeldrapport.pdf':esc(reportURL)}">Open de pdf in een nieuw tabblad</a>.`;
+    ready.innerHTML=`<strong>Uw pdf staat klaar.</strong> Geen download? <a target="_blank" rel="noopener noreferrer" href="${fixed?exampleFile:esc(reportURL)}">Open de pdf in een nieuw tabblad</a>.`;
     ready.hidden=false;
-    saveBlob(blob,'Bakermat-VastgoedKompas'+(isExample?'-voorbeeld':'')+'.pdf');
+    saveBlob(blob,'Bakermat-VastgoedKompas'+(beknopt?'-advies':'-rapport')+(isExample?'-voorbeeld':'')+'.pdf');
   }catch{
     if(!el.isConnected)return;
     modal('Pdf via afdrukken',`<p>De pdf-service reageert niet. Via het afdrukvenster kunt u de samenvatting als pdf bewaren.</p><div class="actions">${button('print','Afdrukvenster openen','primary','Printer')}${button('close','Sluiten')}</div>`);
@@ -447,6 +459,9 @@ function handle(act,el){
     case 'send':return askSend();
     case 'manual':if(!sample&&mine){mine.autoShare=false;save();el.closest('.notice-share').remove();toast('U bepaalt zelf wanneer u het rapport deelt.')}return;
     case 'confirmSend':return submitReport(el);
+    case 'appointment':$('appointment').focus({preventScroll:true});$('appointment').scrollIntoView({block:'start'});return;
+    case 'copyRequest':return copyRequest();
+    case 'pdfShort':return pdf(el,true);
     case 'pdf':return pdf(el);
     case 'print':dialog.close();window.print();return;
     default:if(Object.hasOwn(pages,cmd))go(cmd);

@@ -434,3 +434,31 @@ details[open] summary{margin-bottom:10px}
   .level-cards>div{padding:7px}
 }
 
+
+/* Advies, stappenplan en voorbereiding van de vervolgafspraak */
+.management{border-top:4px solid var(--forest)}
+.management h2,.development h2,.report-break h2{margin-top:5px}
+.management h2{font-size:clamp(1.25rem,2.1vw,1.66rem);letter-spacing:-.025em;max-width:38ch;line-height:1.23}
+.management p,.development p,.takeaway p{max-width:82ch}
+.management .decision{font-size:1.04rem;color:var(--ink);line-height:1.55}
+.management>h3{margin-top:20px}
+.management h3,.target h3,.step-owner{color:var(--forest)}
+.target{margin-top:18px;padding:15px 18px;background:#eff5eb;border-left:3px solid var(--green);border-radius:0 8px 8px 0}
+.target p,.management h3+p,.grade p{margin-top:4px;color:var(--ink)}
+.score-guide,.source-actions{border-top:1px solid var(--line);margin-top:18px;padding-top:13px;font-size:.94rem}
+.grade{align-items:flex-start;padding:12px}
+.grade p{font-size:.88rem}
+.grade small{margin:2px 0;color:var(--muted)}
+.priority .step-owner{font-weight:600;font-size:.87rem;margin-top:4px}
+.takeaway{background:#f8fbf6}
+.takeaway .analysis-items{font-size:.94rem}
+#copyStatus{font-size:.91rem;margin:14px 0;color:var(--forest)}
+.report-break{padding:18px 0 0}
+.report-break p{margin-top:3px}
+@media(max-width:600px){
+  .grade{display:grid;gap:4px}
+  .target{padding:13px}
+  .takeaway .primary,.takeaway .soft,.titlebar .actions button{width:100%}
+  .management .decision{font-size:1rem}
+}
+@media print{.source-actions,.score-guide{display:none}.report-break{break-before:page}.target{break-inside:avoid}}

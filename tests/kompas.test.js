@@ -186,3 +186,74 @@ test('Voorbeeld toont dezelfde berekening, stoplichtkleur en advies als de rappo
   }
   assert.equal(d.analyse.vervolgstap,r.advice);
 });
+
+test('De vijf niveaus geven in gewone taal een betekenis en een volgende stap',()=>{
+  const statements=new Set();
+  for(const c of codes){
+    const r=analyse(Array(135).fill(c));
+    const page=methodDetails(r);
+    assert.ok(r.grade.plain&&r.grade.next);
+    assert.ok(page.includes(r.grade.plain)&&page.includes(r.grade.next));
+    assert.ok(health(r).includes(r.grade.plain));
+    assert.equal(r.plan.steps.length,3);
+    statements.add(r.grade.plain);
+  }
+  assert.equal(statements.size,5);
+});
+test('Negen mogelijke hoofdthema’s leveren eigen opdrachten en gespreksvragen op',()=>{
+  const targets=new Set(),agenda=new Set();
+  for(const t of themes){
+    const r=analyse(questions.map(q=>q.theme===t?'C':'A'));
+    assert.equal(r.plan.focus,t.i);
+    assert.ok(r.plan.steps.every(s=>s.when&&s.owner&&s.action&&s.output));
+    assert.ok(advice(r).includes(r.plan.issue));
+    targets.add(r.plan.measure);agenda.add(r.plan.issue);
+  }
+  assert.equal(targets.size,9);assert.equal(agenda.size,9);
+});
+test('Eerst de voorwaarden voor een goede uitvoering, daarna de proef en het besluit',()=>{
+  const r=analyse(sample.answers);
+  assert.equal(r.plan.focus,4);
+  assert.match(r.plan.check,/vraag 119/);
+  assert.match(r.plan.context,/vraag 94/);
+  assert.match(r.plan.steps[0].action,/installatielijst/);
+  assert.match(r.plan.steps[1].action,/tien nieuwe meldingen/);
+  assert.match(r.plan.steps[2].action,/begroting/);
+  assert.match(r.plan.strength,/Samenwerking/);
+  assert.match(r.plan.growth,/67%/);
+  assert.ok(!r.plan.questionText.includes(sample.contact.organisatie));
+  const other=sample.answers.slice();other[93]='A';other[55]='A';
+  assert.doesNotMatch(analyse(other).plan.context,/vraag 94|vraag 56/);
+  const a=analyse(questions.map(q=>['A','C','E'][q.layer]));
+  const b=analyse(questions.map(q=>['E','C','A'][q.layer]));
+  assert.notEqual(a.plan.context+a.plan.guard,b.plan.context+b.plan.guard);
+  assert.equal(a.mean,b.mean);
+});
+test('Beperkte dekking, aantoonbaar beheer en ontbrekend bewijs hebben een eigen vervolg',()=>{
+  const a=Array(135).fill('A');
+  assert.equal(analyse(a).plan.type,'behouden');
+  assert.equal(analyse(['A']).plan.type,'aanvullen');
+  assert.equal(analyse(a.map((c,i)=>i%15<5?'?':c)).plan.type,'aanvullen');
+  assert.equal(analyse(a.map((c,i)=>i<8?'?':c)).plan.type,'aanvullen');
+  a[118]='?';
+  const r=analyse(a);
+  assert.equal(r.mean,100);assert.equal(r.plan.type,'controleren');
+  assert.match(r.plan.check,/vraag 119/);
+  assert.match(r.plan.steps[0].action,/keuringsrapport/);
+  assert.doesNotMatch(r.plan.check,/niet uitgevoerd/);
+});
+test('Het korte eindadvies heeft drie pagina’s en uitsluitend een openbare contactlink',async()=>{
+  for(const keuzes of [sample.answers,cleanAnswers(['A']),...codes.map(c=>Array(135).fill(c))]){
+    const res=response();
+    await rapport({method:'POST',body:{...scan,keuzes,beknopt:true,notes:{1:'verborgen'},score:0}},res);
+    assert.equal(res.code,200);
+    assert.match(res.headers['Content-Disposition'],/advies/);
+    const doc=await PDFDocument.load(res.data);
+    assert.equal(doc.getPageCount(),3);
+    const links=doc.context.enumerateIndirectObjects().map(([,v])=>v.toString()).join(' ');
+    assert.ok(links.includes(CONTACT)&&!links.includes(DEMO)&&!links.includes('?vraag='));
+  }
+  const doc=await PDFDocument.load(await readFile(new URL('../voorbeeldadvies.pdf',import.meta.url)));
+  assert.equal(doc.getPageCount(),3);
+  assert.match(doc.getTitle(),/Voorbeeld.*Eindadvies/);
+});

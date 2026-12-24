@@ -1,6 +1,7 @@
 import { vragen, themaNamen } from './vragen.js';
+import {buildAdvice} from './advies.js';
 import {steps} from './acties.js';
-import {layers,scale,lightOf,band,percent,labelOf,stats,splitLayers,assess,balance,themeReading,organizationReading,develop,nextStep,calculation,scoreStatus,method} from './methodiek.js';
+import {layers,scale,lightOf,band,percent,labelOf,stats,splitLayers,assess,balance,themeReading,organizationReading,develop,calculation,scoreStatus,method} from './methodiek.js';
 export {band,percent,labelOf};
 
 export const VERSION = '2026.12';
@@ -81,7 +82,8 @@ export function analyse(input){
   const first=priorities[0];
   const next=first ? 'Vraag '+first.n+' · '+first.owner+'. '+first.action : total.open ? 'Vul de open vragen in om het beeld aan te vullen.' : 'Toets de antwoorden met de betrokken teams aan recente bronstukken en plan een herbeoordeling.';
   const r={...total,grade,partial,items,rows,uncertain,gaps,verification,actions,priorities,intro,next};
-  return {...r,meaning:assess(r),balance:balance(r),insight:organizationReading(r),development:develop(r),advice:nextStep(r)};
+  const plan=buildAdvice(r);
+  return {...r,plan,meaning:assess(r),balance:balance(r),insight:organizationReading(r),development:develop(r),advice:plan.decision+' '+plan.steps[0].action};
 }
 const scoreData=s=>({score:s.mean===null?null:Math.round(s.mean),aantal:s.num,punten:s.earned,maximum:s.possible,niveau:labelOf(s.mean)});
 const layerData=s=>s.layers.map(v=>({naam:v.name,...scoreData(v)}));
@@ -97,7 +99,8 @@ export function payload(scan){
     onbekend:r.unknown,nvt:r.excluded,open:r.open,
     analyse:{samenvatting:r.intro,duiding:[r.meaning,r.insight.good,r.insight.improve,r.balance,r.insight.link].join(' '),methodiek:method.scope,
       risico:r.verification.length?'Controleer de onderbouwing bij '+r.verification.map(q=>'vraag '+q.n).join(', ')+'. De scan geeft geen oordeel over naleving.':r.unknown?'Vraag de ontbrekende informatie op voordat u conclusies trekt.':'Toets de uitkomst aan actuele documenten en de praktijk op locatie.',
-      advies:r.development.map(d=>d.when+' · '+d.owner+'. '+d.action).join(' ')||r.next,vervolgstap:r.advice},
+      advies:[r.plan.title+'.',r.plan.decision,r.plan.why,r.plan.context,r.plan.strength,r.plan.growth].filter(Boolean).join(' '),vervolgstap:r.advice,
+      stappen:r.plan.steps,doel:r.plan.measure,gespreksvraag:r.plan.issue,meebrengen:r.plan.bring,controle:r.plan.check},
     themas:r.rows.filter(t=>t.num>0).map(t=>({thema:t.name,...scoreData(t),niveaus:layerData(t),analyse:t.reading})),
     antwoorden:r.items.map(q=>({nummer:q.n,thema:q.theme.name,niveau:layers[q.layer].name,vraag:q.prompt,score:q.value,antwoord:q.value===null?q.text:q.code+' - '+q.text}))
   };

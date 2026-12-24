@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     if (process.env.SEND_VISITOR_COPY === "true") {
       await sendEmail({
         to: email,
-        subject: "Uw resultaat van het Bakermat VastgoedKompas",
+        subject: "Uw advies en stappenplan van het Bakermat VastgoedKompas",
         html: renderVisitorEmail(data),
         attachments: attachment ? [attachment] : []
       });
@@ -111,9 +111,14 @@ function renderVisitorEmail(data) {
       <p>Beste ${escapeHtml(data.naam)},</p>
       <p>Dank voor het invullen van het Bakermat VastgoedKompas.</p>
       ${healthSummary(data)}
-      <p>${escapeHtml(data.analyse?.duiding||'')}</p>
-      <h2>Uw eerste vervolgstap</h2>
-      <p>${escapeHtml(data.analyse?.vervolgstap || "")}</p>
+      <h2>Uw advies</h2>
+      <p>${escapeHtml(data.analyse?.advies||data.analyse?.duiding||'')}</p>
+      ${data.analyse?.controle?`<p>${escapeHtml(data.analyse.controle)}</p>`:''}
+      ${Array.isArray(data.analyse?.stappen)?`<h2>Voorgesteld stappenplan</h2><ol>${data.analyse.stappen.map(s=>`<li><strong>${escapeHtml(s.when)} · ${escapeHtml(s.owner)}</strong><br>${escapeHtml(s.action)}</li>`).join('')}</ol>
+        <p><strong>Beoogd resultaat</strong><br>${escapeHtml(data.analyse.doel)}</p>
+        <h2>Uw vervolgafspraak met Bakermat</h2><p>${escapeHtml(data.analyse.gespreksvraag)}</p>
+        <p>Neem uw advies mee, plus ${escapeHtml(data.analyse.meebrengen)}. Spreek samen af wie de eerste opdracht uitvoert en wanneer u het effect beoordeelt.</p>`:
+        `<p>${escapeHtml(data.analyse?.vervolgstap || "")}</p>`}
       <p><a style="color:#356c2b" href="${CONTACT}">Maak een afspraak met Bakermat Vastgoedmanagement</a></p>
       <h2>Wat kan AssetFlow voor uw organisatie betekenen?</h2>
       <p>${assetIntro}</p><p>${assetUse}</p>

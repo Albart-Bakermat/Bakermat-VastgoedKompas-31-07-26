@@ -5,12 +5,22 @@ export const layers = [
   {name:'Operationeel',field:'Propertymanagement',focus:'Uitvoering en controle',question:'Wie voert het werk uit, controleert het resultaat en koppelt afwijkingen terug?',work:'Beheerders voeren het werk uit en melden afwijkingen.'}
 ];
 export const scale = [
-  {range:'0–20%',level:'Zeer onvoldoende',label:'Crisis / ongezond',meaning:'Begin met de continuïteit van het beheer. Breng met het bestuur de grootste risico’s in beeld en wijs per risico een verantwoordelijke aan.'},
-  {range:'21–40%',level:'Onvoldoende',label:'Verbetertraject noodzakelijk',meaning:'De antwoorden wijzen op kwetsbare werkafspraken. Kies één terugkerend proces en leg vast wie beslist, wie uitvoert en wie de uitkomst controleert.'},
-  {range:'41–60%',level:'Matig',label:'Ontwikkelpotentieel',meaning:'Onderdelen van het beheer zijn ingericht. Onderzoek waar teams verschillend werken en welke kennis nu vooral bij individuele medewerkers ligt.'},
-  {range:'61–80%',level:'Voldoende',label:'Basis op orde, uitbouwen',meaning:'De antwoorden wijzen op een werkbare basis. Controleer of alle locaties dezelfde afspraken volgen en of afwijkingen leiden tot bijsturing.'},
-  {range:'81–100%',level:'Goed',label:'Volwassen en gezonde organisatie',meaning:'De antwoorden wijzen op goed georganiseerd vastgoedbeheer. Toets met een recente afwijking of de uitvoering ook leidt tot aanpassing van plannen en beleid.'}
-];
+  {range:'0–20%',level:'Zeer onvoldoende',label:'Crisis / ongezond',
+    plain:'De continuïteit van het beheer is kwetsbaar. Bij uitval van een medewerker kan dringend werk blijven liggen.',
+    next:'Bepaal vandaag welk werk moet doorgaan en wie het overneemt.'},
+  {range:'21–40%',level:'Onvoldoende',label:'Verbetertraject noodzakelijk',
+    plain:'Veel hangt af van wie er dienst heeft. Een melding kan worden opgelost zonder dat iemand de kosten of de afloop controleert.',
+    next:'Spreek per urgente taak af wie beslist, uitvoert en controleert.'},
+  {range:'41–60%',level:'Matig',label:'Ontwikkelpotentieel',
+    plain:'Delen van het beheer werken goed, maar teams kunnen hetzelfde probleem anders aanpakken. Dat maakt kosten en wachttijden lastig te voorspellen.',
+    next:'Test één vaste werkwijze en vergelijk de uitkomsten van twee teams.'},
+  {range:'61–80%',level:'Voldoende',label:'Basis op orde, uitbouwen',
+    plain:'De dagelijkse organisatie heeft een werkbare basis. Bij een afwijking, zoals duurder onderhoud, is de vraag of ook de planning en de begroting worden aangepast.',
+    next:'Volg één afwijking tot het besluit en kijk of de aanpassing is uitgevoerd.'},
+  {range:'81–100%',level:'Goed',label:'Volwassen en gezonde organisatie',
+    plain:'Beleid, planning en uitvoering sluiten doorgaans goed op elkaar aan. Een gezond team kan uitleggen waarom het bijstuurt en wat dat oplevert.',
+    next:'Laat een collega een besluit reconstrueren en toets het effect bij gebruikers.'}
+].map(g=>({...g,meaning:g.plain+' '+g.next}));
 export const method={
   subject:'De gezondheidsscore laat zien hoe uw organisatie vastgoedbeheer en onderhoud heeft ingericht. Sluiten bestuurlijke keuzes, plannen en het dagelijks werk op elkaar aan?',
   scope:'De scan is een zelfbeoordeling van uw vastgoedorganisatie. De technische staat van gebouwen en de naleving van wetgeving vragen een afzonderlijke beoordeling.',
@@ -209,13 +219,3 @@ export function develop(r){
       action:q.action,output:check?'Een gecontroleerd antwoord met bron, datum en eventuele vervolgactie.':deliverables[q.n]||outputs[t.i]};
   });
 }
-export function nextStep(r){
-  if(!r.num)return 'Kies een thema en bespreek de eerste vijf vragen met de persoon die over de portefeuille beslist.';
-  const first=r.priorities[0];
-  if(r.num<r.total/2)return 'Bepaal samen met beheer en beleid welke vragen van toepassing zijn. Vul de ontbrekende informatie aan voordat u prioriteiten voor de hele organisatie stelt.';
-  if(first&&first.value===null)return 'Vraag deze week de ontbrekende onderbouwing bij vraag '+first.n+' op bij de '+first.owner.toLowerCase()+'. Spreek af wanneer u het antwoord samen controleert.';
-  if(first)return 'Bespreek deze week vraag '+first.n+' met de '+first.owner.toLowerCase()+'. '+first.action+' Plan meteen een evaluatiemoment.';
-  if(r.open)return 'Vul met de betrokken collega’s de open vragen in. Bespreek daarna de verschillen tussen de drie niveaus.';
-  return 'Volg met bestuur en uitvoering één recent besluit tot aan de oplevering. Leg vast wat u wilt behouden en spreek een datum voor de volgende meting af.';
-}
-

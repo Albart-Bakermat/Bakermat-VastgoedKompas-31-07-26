@@ -108,3 +108,15 @@ test('Automatische hoogte blijft beperkt tot het venster van Bakermat en stuurt 
   observed[0]();observed[0]();height=998;observed[0]();
   assert.deepEqual(sent,[1235,998].map(height=>({data:{type:'vastgoedkompas:hoogte',height},target:'https://www.bakermatvm.nl'})));
 });
+
+test('Het eindadvies staat boven de cijfers en heeft een aparte gespreksvraag en korte pdf',async t=>{
+  const {tap,get,calls}=await setup(t);
+  tap('example');
+  const html=get('content').innerHTML;
+  assert.ok(html.includes('Uw eindadvies')&&html.includes('Uw stappenplan'));
+  assert.ok(html.indexOf('Waarom hier beginnen?')<html.indexOf('Analyse per thema'));
+  assert.ok(html.indexOf('Uw stappenplan')<html.indexOf('Maak een afspraak met Bakermat'));
+  assert.ok(html.includes('data-act="pdfShort"')&&html.includes('data-act="pdf"'));
+  assert.ok(html.includes('data-act="copyRequest"'));
+  assert.deepEqual(calls,[]);
+});
