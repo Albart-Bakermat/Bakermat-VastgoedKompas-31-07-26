@@ -374,16 +374,29 @@ async function submitReport(el,auto=false){
     el.textContent='Opnieuw proberen';el.disabled=false;
   }finally{sending=false}
 }
-async function copyRequest(){
-  const target=$('copyStatus'),value=stats().plan.questionText;
+async function copyText(id,value,success,instructions){
+  const target=$(id);
   target.hidden=false;
   try{
     await navigator.clipboard.writeText(value);
-    target.textContent='Gespreksvraag gekopieerd. U kunt deze nu in het contactformulier plakken.';
+    target.textContent=success;
   }catch{
-    target.innerHTML=`<label class="field">Kopieer deze tekst voor het contactformulier<textarea readonly rows="4">${esc(value)}</textarea></label>`;
-    target.querySelector('textarea').select();
+    target.innerHTML=`<label class="field">${instructions}<textarea readonly rows="4" wrap="off">${esc(value)}</textarea></label>`;
+    const field=target.querySelector('textarea');
+    field.focus({preventScroll:true});
+    field.select();
   }
+}
+function copyRequest(){
+  return copyText('copyStatus',stats().plan.questionText,
+    'Gespreksvraag gekopieerd. U kunt deze nu in het contactformulier plakken.',
+    'Kopieer deze tekst voor het contactformulier');
+}
+function copyPlanning(){
+  const data=planningRows(stats().plan).map(row=>row.join('\t')).join('\r\n');
+  return copyText('planCopyStatus',data,
+    'Stappenplan gekopieerd. Plak het in cel A1 van een leeg Excel-werkblad.',
+    'Kopieer de geselecteerde tekst en plak deze in cel A1 van een leeg Excel-werkblad.');
 }
 async function pdf(el,beknopt=false){
   const exampleFile=beknopt?'/voorbeeldadvies.pdf':'/voorbeeldrapport.pdf';
@@ -460,6 +473,7 @@ function handle(act,el){
           ${t.list.filter(q=>q.layer===i).map(q=>button('q:'+q.i,`<small>Vraag ${q.n} · ${q.value===null?q.text:q.code+' · '+q.value+' punten'}</small>${esc(q.prompt)}`,'searchhit')).join('')}`).join('')}</div>`);return;
     }
     case 'search':modal('Zoek een vraag','<input type="search" id="search" aria-label="Zoek op nummer, thema of woord" placeholder="Vraagnummer, thema of zoekwoord"><div class="responses" id="hits"></div>');$('search').focus();return searchResults('');
+    case 'copyPlanning':return copyPlanning();
     case 'planning':return csv(planningRows(stats().plan),'stappenplan');
     case 'csv':return csv([['Versie','Vraag','Thema','Niveau','Vraagtekst','Uw antwoord','Te controleren','Voorgestelde actie','Voorgestelde rol','Opvolging','Streefdatum'],...stats().actions.map(q=>[VERSION,q.n,q.theme.title,layers[q.layer].name,q.prompt,q.text,q.source,q.action,q.owner,'',''])],'verbeteragenda');
     case 'reset':return modal('Uw scan wissen?',`<p>Dit verwijdert uw antwoorden en notities uit dit tabblad. Gegevens die u al heeft gedeeld met Bakermat blijven daar bewaard.</p><div class="actions">${button('close','Annuleren')}${button('erase','Wis deze scan','primary')}</div>`);

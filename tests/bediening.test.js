@@ -10,7 +10,7 @@ async function setup(t,auto=false,fail=false){
     constructor(){this.handlers={};this.innerHTML=''}
     addEventListener(type,fn){this.handlers[type]=fn}
     querySelector(){return new Element()}
-    focus(){} remove(){} scrollIntoView(){}
+    focus(){} select(){} remove(){} scrollIntoView(){}
     insertAdjacentHTML(where,html){this.innerHTML+=html}
     close(){this.open=false}
     showModal(){this.open=true}
@@ -122,5 +122,26 @@ test('Het eindadvies staat boven de cijfers en heeft een aparte gespreksvraag en
   assert.ok(html.indexOf('Uw stappenplan')<html.indexOf('Maak een afspraak met Bakermat'));
   assert.ok(html.includes('data-act="pdfShort"')&&html.includes('data-act="pdf"'));
   assert.ok(html.includes('data-act="copyRequest"'));
+  assert.deepEqual(calls,[]);
+});
+
+test('De planning kan in Excel worden geplakt, ook zonder toegang tot het klembord',async t=>{
+  const {tap,get,calls}=await setup(t);
+  const original=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+  t.after(()=>original?Object.defineProperty(globalThis,'navigator',original):delete globalThis.navigator);
+  let value='';
+  const clipboard={writeText:async text=>{value=text}};
+  Object.defineProperty(globalThis,'navigator',{value:{clipboard},configurable:true});
+  tap('example');tap('copyPlanning');await setImmediate();
+  const rows=value.split('\r\n');
+  assert.equal(rows.length,7);
+  assert.ok(rows.every(row=>row.split('\t').length===11));
+  assert.match(rows[5],/Maand 7–12/);
+  assert.doesNotMatch(value,/Waterlinie/);
+  assert.match(get('planCopyStatus').textContent,/A1/);
+  clipboard.writeText=async()=>{throw Error('Alleen handmatig')};
+  tap('copyPlanning');await setImmediate();
+  assert.match(get('planCopyStatus').innerHTML,/textarea readonly/);
+  assert.ok(get('planCopyStatus').innerHTML.includes('Maand 7–12'));
   assert.deepEqual(calls,[]);
 });

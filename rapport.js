@@ -145,7 +145,9 @@ export function development(r){
     </div>`).join('')}
     <div class="target"><h3>${a.limited?'Na de werksessies':'Toets het effect'}</h3><p>${a.follow}</p></div>
     <p class="small">Stem de planning en de rollen af op de risico’s en de beschikbare capaciteit.</p>
-    <div class="actions line no-print"><button type="button" class="soft" data-act="planning">${icon('Download')}Download bewerkbaar stappenplan (.csv)</button></div>
+    <div class="actions line no-print"><button type="button" class="soft" data-act="planning">${icon('Download')}Download bewerkbaar stappenplan (.csv)</button>
+      <button type="button" class="plain" data-act="copyPlanning">Kopieer voor Excel</button></div>
+    <div class="note no-print" id="planCopyStatus" role="status" hidden></div>
   </section>`;
 }
 
