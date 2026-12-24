@@ -1,3 +1,4 @@
+import {planningRows} from './advies.js';
 import {VERSION, codes, questions, themes, analyse, cleanAnswers, labelOf, percent, example} from './model.js';
 import {method,layers,calculation} from './methodiek.js';
 import {assetflow,methodDetails,introduction,health,levelProfile,themeProfile,advice,management,development} from './rapport.js';
@@ -207,12 +208,11 @@ function dashboard(r,report=false){
     ${report?'<div id="pdfReady" class="note no-print" role="status" hidden></div>':''}
     ${sample?'<div class="note no-print">Wijzig een antwoord om te zien hoe de score en het advies veranderen. Uw eigen scan blijft apart.</div>':''}
     ${report&&!sample?`<div class="note no-print">${s.sent===s.revision?'Deze versie is gedeeld met Bakermat.':r.num?'Kies ‘Rapport delen’ om de antwoorden en het resultaat met Bakermat te delen. Uw notities en uitgangspunten blijven in dit tabblad.':'Kies minstens één inhoudelijk antwoord (A t/m E) om een rapport te maken.'}</div>`:''}
-    ${report?management(r):''}
+    ${report&&r.num?management(r)+development(r)+advice(r)+`<div class="report-break"><h2>Onderbouwing van uw advies</h2><p>Bekijk de berekening en de opdrachten per thema op strategisch, tactisch en operationeel niveau.</p></div>`:''}
     ${health(r)}
-    ${r.verification.length?`<div class="note warn"><strong>Controleer het bewijs direct</strong><p>${r.plan.check}</p>
+    ${r.verification.length?`<div class="note warn"><strong>Onderbouwing van de controles</strong><p>${r.plan.check}</p>
       <div class="actions">${r.verification.map(q=>button('q:'+q.i,({103:'Certificaten',111:'Energieverplichtingen',119:'Keuringsbewijs'})[q.n]+' · vraag '+q.n)).join('')}</div></div>`:''}
-    ${report?development(r)+advice(r):r.num?`<section class="card"><div class="overline">${r.plan.limited?'Voorlopig advies':'Eindadvies'}</div><h2>${r.plan.title}</h2><p>${r.plan.decision}</p><div class="actions line">${button('report','Bekijk het stappenplan','primary','FileText')}</div></section>`:''}
-    ${report&&r.num?`<div class="report-break"><h2>Onderbouwing van uw advies</h2><p>Vergelijk de drie niveaus en open een thema voor de sterke punten en de verbeteracties.</p></div>`:''}
+    ${!report&&r.num?`<section class="card"><div class="overline">${r.plan.limited?'Voorlopig advies':'Integraal eindadvies'}</div><h2>${r.plan.title}</h2><p>${r.plan.decision}</p><div class="actions line">${button('report','Bekijk het stappenplan','primary','FileText')}</div></section>`:''}
     ${levelProfile(r)}
     ${themeProfile(r,report)}
     <div class="metrics report-filters no-print">
@@ -249,7 +249,7 @@ function review(r){
 }
 function plan(r){
   return heading('Verbeteragenda','Bespreek deze voorstellen met de verantwoordelijke collega’s.',button('csv','Download actielijst','primary','Download',r.actions.length?'':'disabled'))+`
-    <div class="stack">${development(r)}<div class="note">Hieronder staan de aandachtspunten per thema, van laag naar hoog. ${r.plan.check}</div>
+    <div class="stack">${development(r)}<div class="note">Hieronder staan de aandachtspunten per thema, van laag naar hoog. Ze onderbouwen de prioriteiten voor de hele organisatie.</div>
     <section class="card action-list"><h2>Per thema uitgelicht</h2>${r.priorities.map(q=>signal(q,true)).join('')||'<p>'+esc(r.next)+'</p>'}</section>
     ${r.actions.length>r.priorities.length?`<details class="card"><summary>Overige aandachtspunten (${r.actions.length-r.priorities.length})</summary>${r.actions.filter(q=>!r.priorities.includes(q)).map(q=>signal(q,true)).join('')}</details>`:''}
     ${assetflow()}</div>`;
@@ -429,6 +429,13 @@ function handle(act,el){
     case 'close':return dialog.close();
     case 'help':return help();
     case 'assetflow':return modal('AssetFlow',assetflow(true));
+    case 'detail':{
+      const row=$('thema-'+i);
+      if(!row)return;
+      row.open=true;
+      row.querySelector('summary').focus({preventScroll:true});
+      row.scrollIntoView({block:'start'});return;
+    }
     case 'expand':{
       const rows=Array.from(app.querySelectorAll('.theme-row'));
       const open=rows.some(row=>!row.open);
@@ -453,6 +460,7 @@ function handle(act,el){
           ${t.list.filter(q=>q.layer===i).map(q=>button('q:'+q.i,`<small>Vraag ${q.n} · ${q.value===null?q.text:q.code+' · '+q.value+' punten'}</small>${esc(q.prompt)}`,'searchhit')).join('')}`).join('')}</div>`);return;
     }
     case 'search':modal('Zoek een vraag','<input type="search" id="search" aria-label="Zoek op nummer, thema of woord" placeholder="Vraagnummer, thema of zoekwoord"><div class="responses" id="hits"></div>');$('search').focus();return searchResults('');
+    case 'planning':return csv(planningRows(stats().plan),'stappenplan');
     case 'csv':return csv([['Versie','Vraag','Thema','Niveau','Vraagtekst','Uw antwoord','Te controleren','Voorgestelde actie','Voorgestelde rol','Opvolging','Streefdatum'],...stats().actions.map(q=>[VERSION,q.n,q.theme.title,layers[q.layer].name,q.prompt,q.text,q.source,q.action,q.owner,'',''])],'verbeteragenda');
     case 'reset':return modal('Uw scan wissen?',`<p>Dit verwijdert uw antwoorden en notities uit dit tabblad. Gegevens die u al heeft gedeeld met Bakermat blijven daar bewaard.</p><div class="actions">${button('close','Annuleren')}${button('erase','Wis deze scan','primary')}</div>`);
     case 'erase':if(!sample){mine=null;try{sessionStorage.removeItem(key)}catch{}go('home')}return;

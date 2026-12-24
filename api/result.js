@@ -63,6 +63,23 @@ function healthSummary(data) {
     <p>${escapeHtml(data.analyse?.samenvatting||'')}</p>
     <p>${escapeHtml(method.scope)}</p>`;
 }
+function renderAdvice(data){
+  const a=data.analyse||{};
+  if(!Array.isArray(a.samenhang)||!Array.isArray(a.stappen)){
+    return [a.duiding,a.risico,a.advies,a.vervolgstap].filter(Boolean).map(t=>`<p>${escapeHtml(t)}</p>`).join('');
+  }
+  return `<h2 style="color:#102944">Integraal eindadvies</h2>
+    <p>${escapeHtml(a.advies)}</p>
+    ${a.samenhang.map(s=>`<h3 style="color:#356c2b">${escapeHtml(s.niveau)} · ${escapeHtml(s.score)}</h3><p>${escapeHtml(s.tekst)}</p>`).join('')}
+    <p><strong>${escapeHtml(a.doel)}</strong></p>
+    <h2 style="color:#102944">Prioriteiten en stappenplan</h2><p>${escapeHtml(a.prioriteit)}</p>
+    ${a.controle?`<p>${escapeHtml(a.controle)}</p>`:''}
+    <ol>${a.stappen.map(s=>`<li><strong>${escapeHtml(s.when)} · ${escapeHtml(s.title)}</strong><br>
+      ${escapeHtml(s.owner)}<p>${escapeHtml(s.action)}</p><p><strong>Resultaat</strong> · ${escapeHtml(s.output)}</p></li>`).join('')}</ol>
+    <p>${escapeHtml(a.evaluatie)}</p>`;
+}
+
+
 function renderResultEmail(data) {
   const themaRows = (data.themas || []).map(t => `
     <tr>
@@ -87,11 +104,8 @@ function renderResultEmail(data) {
       <p><strong>E-mail:</strong> ${escapeHtml(data.email)}</p>
       ${healthSummary(data)}
 
-      <h2 style="color:#071f3f;">Analyse</h2>
-      <p><strong>Duiding:</strong><br>${escapeHtml(data.analyse?.duiding || "")}</p>
-      <p><strong>Risico's:</strong><br>${escapeHtml(data.analyse?.risico || "")}</p>
-      <p><strong>Advies:</strong><br>${escapeHtml(data.analyse?.advies || "")}</p>
-      <p><strong>Vervolgstap:</strong><br>${escapeHtml(data.analyse?.vervolgstap || "")}</p>
+      ${renderAdvice(data)}
+      <p>${escapeHtml(data.analyse?.gespreksvraag||'')}</p>
 
       <h2 style="color:#071f3f;">Themascores</h2>
       <table style="border-collapse:collapse;width:100%;max-width:720px;">${themaRows}</table>
@@ -111,14 +125,10 @@ function renderVisitorEmail(data) {
       <p>Beste ${escapeHtml(data.naam)},</p>
       <p>Dank voor het invullen van het Bakermat VastgoedKompas.</p>
       ${healthSummary(data)}
-      <h2>Uw advies</h2>
-      <p>${escapeHtml(data.analyse?.advies||data.analyse?.duiding||'')}</p>
-      ${data.analyse?.controle?`<p>${escapeHtml(data.analyse.controle)}</p>`:''}
-      ${Array.isArray(data.analyse?.stappen)?`<h2>Voorgesteld stappenplan</h2><ol>${data.analyse.stappen.map(s=>`<li><strong>${escapeHtml(s.when)} · ${escapeHtml(s.owner)}</strong><br>${escapeHtml(s.action)}</li>`).join('')}</ol>
-        <p><strong>Beoogd resultaat</strong><br>${escapeHtml(data.analyse.doel)}</p>
-        <h2>Uw vervolgafspraak met Bakermat</h2><p>${escapeHtml(data.analyse.gespreksvraag)}</p>
-        <p>Neem uw advies mee, plus ${escapeHtml(data.analyse.meebrengen)}. Spreek samen af wie de eerste opdracht uitvoert en wanneer u het effect beoordeelt.</p>`:
-        `<p>${escapeHtml(data.analyse?.vervolgstap || "")}</p>`}
+      ${renderAdvice(data)}
+      ${data.analyse?.gespreksvraag?`<h2>Vervolgafspraak met Bakermat</h2>
+      <p>${escapeHtml(data.analyse.gespreksvraag)}</p><p>${escapeHtml(data.analyse.afspraak)}</p>
+      <p>Neem uw advies mee, plus ${escapeHtml(data.analyse.meebrengen)}.</p>`:''}
       <p><a style="color:#356c2b" href="${CONTACT}">Maak een afspraak met Bakermat Vastgoedmanagement</a></p>
       <h2>Wat kan AssetFlow voor uw organisatie betekenen?</h2>
       <p>${assetIntro}</p><p>${assetUse}</p>

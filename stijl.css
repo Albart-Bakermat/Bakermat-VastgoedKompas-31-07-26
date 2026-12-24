@@ -462,3 +462,27 @@ details[open] summary{margin-bottom:10px}
   .management .decision{font-size:1rem}
 }
 @media print{.source-actions,.score-guide{display:none}.report-break{break-before:page}.target{break-inside:avoid}}
+
+/* Hetzelfde eindadvies als de eerste drie pagina’s van het rapport. */
+.management .overview-score{display:grid;grid-template-columns:auto minmax(155px,1fr) 2fr;gap:15px;align-items:center;margin:18px 0;padding:16px;background:var(--shade);border-left:5px solid var(--tone);border-radius:8px}
+.overview-score>strong{font-size:2.1rem;letter-spacing:-.05em}
+.overview-score b,.overview-score small{display:block}
+.overview-score span{font-size:.92rem}
+.management .decision{max-width:85ch;line-height:1.55}
+.advice-part{margin-top:21px;padding-top:17px;border-top:1px solid var(--line);break-inside:avoid}
+.management .advice-part h3{color:var(--navy);font-size:1.05rem}
+.advice-part p{max-width:86ch;font-size:1rem;line-height:1.6}
+.source-links{display:flex;flex-wrap:wrap;gap:0 15px;margin-top:7px}
+.source-links .plain{padding:3px 0;min-height:32px;text-decoration:underline;text-underline-offset:3px;font-size:.81rem;font-weight:600;text-align:left}
+.theme-row,.takeaway{scroll-margin-block-start:82px}
+.management .actions{margin-top:10px}
+.development .warn{margin-top:16px}
+.theme-body .roles{font-size:.91rem}
+@media(max-width:700px){
+  .management .overview-score{grid-template-columns:auto 1fr;gap:10px 15px}
+  .overview-score span{grid-column:1/-1}
+  .advice-part .splitline{flex-wrap:nowrap;align-items:start}
+  .advice-part .tag{white-space:nowrap}
+  .advice-part p{font-size:.94rem}
+}
+@media print{.management.card{break-inside:auto}}

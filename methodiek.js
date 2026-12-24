@@ -6,20 +6,20 @@ export const layers = [
 ];
 export const scale = [
   {range:'0–20%',level:'Zeer onvoldoende',label:'Crisis / ongezond',
-    plain:'De continuïteit van het beheer is kwetsbaar. Bij uitval van een medewerker kan dringend werk blijven liggen.',
+    plain:'De continuïteit van het beheer is kwetsbaar. Essentiële taken kunnen blijven liggen als prioriteiten en bevoegdheden onduidelijk zijn.',
     next:'Bepaal vandaag welk werk moet doorgaan en wie het overneemt.'},
   {range:'21–40%',level:'Onvoldoende',label:'Verbetertraject noodzakelijk',
-    plain:'Veel hangt af van wie er dienst heeft. Een melding kan worden opgelost zonder dat iemand de kosten of de afloop controleert.',
+    plain:'De organisatie leunt sterk op individuele kennis. Plannen en afspraken geven nog weinig zekerheid over kosten, kwaliteit en continuïteit.',
     next:'Spreek per urgente taak af wie beslist, uitvoert en controleert.'},
   {range:'41–60%',level:'Matig',label:'Ontwikkelpotentieel',
-    plain:'Delen van het beheer werken goed, maar teams kunnen hetzelfde probleem anders aanpakken. Dat maakt kosten en wachttijden lastig te voorspellen.',
-    next:'Test één vaste werkwijze en vergelijk de uitkomsten van twee teams.'},
+    plain:'Onderdelen van het beheer werken goed. Verschillen tussen teams kunnen de kwaliteit en de kosten van het beheer moeilijk voorspelbaar maken.',
+    next:'Maak gezamenlijke afspraken en vergelijk de uitkomsten tussen teams.'},
   {range:'61–80%',level:'Voldoende',label:'Basis op orde, uitbouwen',
-    plain:'De dagelijkse organisatie heeft een werkbare basis. Bij een afwijking, zoals duurder onderhoud, is de vraag of ook de planning en de begroting worden aangepast.',
-    next:'Volg één afwijking tot het besluit en kijk of de aanpassing is uitgevoerd.'},
+    plain:'Er is een werkbare basis. De volgende stap is dat keuzes over huisvesting, inzet van mensen en budget elkaar op alle locaties versterken.',
+    next:'Bespreek afwijkingen samen en verwerk besluiten in het jaarplan.'},
   {range:'81–100%',level:'Goed',label:'Volwassen en gezonde organisatie',
     plain:'Beleid, planning en uitvoering sluiten doorgaans goed op elkaar aan. Een gezond team kan uitleggen waarom het bijstuurt en wat dat oplevert.',
-    next:'Laat een collega een besluit reconstrueren en toets het effect bij gebruikers.'}
+    next:'Toets regelmatig of de keuzes nog passen bij wat gebruikers nodig hebben.'}
 ].map(g=>({...g,meaning:g.plain+' '+g.next}));
 export const method={
   subject:'De gezondheidsscore laat zien hoe uw organisatie vastgoedbeheer en onderhoud heeft ingericht. Sluiten bestuurlijke keuzes, plannen en het dagelijks werk op elkaar aan?',
@@ -67,7 +67,7 @@ export function balance(s){
   const labels=n=>values.filter((v,i)=>scores[i]===n).map(v=>v.name.toLowerCase()).join(' en ');
   const lead='Hoogste score op '+labels(high)+' niveau ('+high+'%), laagste op '+labels(low)+' niveau ('+low+'%). ';
   if(!values.every(v=>v.num===v.total))return lead+'Controleer welke vragen buiten de score vallen voordat u dit verschil duidt.';
-  if(scores.filter(n=>n===low).length!==1)return lead+'Volg bij één onderhoudsbesluit de samenhang tussen opdracht, budget en uitvoering.';
+  if(scores.filter(n=>n===low).length!==1)return lead+'Bespreek hoe de resultaten van het beheer leiden tot een herziening van beleid en budget.';
   return lead+[
     'Controleer of praktische keuzes terug te voeren zijn op vastgestelde organisatiedoelen.',
     'Ga na waar bestuurlijke doelen nog een concreet plan, budget of verantwoordelijke missen.',
@@ -131,18 +131,6 @@ const ambitions=[
   'Plan energie, onderhoud en verplichte controles in samenhang.',
   'Beoordeel leveranciers op aantoonbare prestaties en continuïteit.'
 ];
-const deliverables={5:'Eén vastgesteld vastgoeddoel met meetwaarde, eigenaar en datum.',20:'Een vergelijkbaar overzicht van drie opties, kosten en risico’s.',31:'Drie begrotingsregels met een herleidbare beleidskeuze en een verklaring van elk verschil.',56:'Een lijst van ontbrekende maatregelen met hun dekking en eigenaar.',62:'Een eerste meting van de gekozen prestatie en een afspraak over bijsturing.',94:'Eén vastgelegde bronkeuze met datum en goedkeuring van de bronhouder.',119:'Een geldig rapport bij de juiste installatie, met een eigenaar per open herstelpunt.'};
-const outputs=[
-  'Een taakverdeling met eigenaar, vervanger en beschikbare uren.',
-  'Een vastgelegde beleidskeuze met onderbouwing en gevolgen voor de locaties.',
-  'Een aansluiting tussen budget, verplichtingen en prognose met verklaarde verschillen.',
-  'Een gecontroleerd jaarplan met herleidbare maatregelen, kosten en dekking.',
-  'Een geteste werkinstructie met meetpunt, eigenaar en terugkoppeling.',
-  'Een besluitenlijst met eigenaar, termijn en bevestiging van uitvoering.',
-  'Een gecontroleerd objectdossier met bron, peildatum en verantwoordelijke.',
-  'Een actueel overzicht van maatregelen, onderbouwing en openstaande controles.',
-  'Een contractdossier met afspraken, geleverde prestaties en opvolging.'
-];
 const outcomes=[
   'Zo is duidelijk wie het werk overneemt als een sleutelpersoon uitvalt.',
   'Zo kunt u onderhoud en investeringen blijven toetsen aan de gewenste huisvesting.',
@@ -199,7 +187,7 @@ export function organizationReading(r){
     const v=t.layers.slice().sort((a,b)=>a.mean-b.mean);
     return {t,min:v[0],max:v[2],diff:Math.round(v[2].mean)-Math.round(v[0].mean)};
   }).sort((a,b)=>b.diff-a.diff)[0];
-  let link='Volg één onderhoudsbesluit van beleidsdoel tot werkbon. Controleer of de uitkomst terugkomt in de volgende begroting.';
+  let link='Bespreek per thema of de bestuurlijke keuzes, de inzet van middelen en de uitvoering op elkaar aansluiten.';
   if(contrasted?.diff){
     const {t,min,max,diff}=contrasted;
     link='Bij '+t.title+' is het verschil '+diff+' procentpunt tussen '+max.name.toLowerCase()+' ('+percent(max.mean)+') en '+min.name.toLowerCase()+' ('+percent(min.mean)+'). '+[
@@ -209,13 +197,4 @@ export function organizationReading(r){
     ][t.layers.indexOf(min)];
   }
   return {good,improve,link};
-}
-export function develop(r){
-  return r.priorities.slice(0,3).map((q,i)=>{
-    const t=r.rows[q.theme.i],check=q.value==null||q.value>60;
-    return {rank:i+1,name:t.title,score:percent(t.mean),coverage:coverage(t),question:q.n,layer:layers[q.layer].name,owner:q.owner,
-      when:check?'Binnen 2 weken':['Binnen 30 dagen','Binnen 60 dagen','Binnen 90 dagen'][i],
-      why:check?'Controleer de onderbouwing van vraag '+q.n+'.':t.reading.improve,
-      action:q.action,output:check?'Een gecontroleerd antwoord met bron, datum en eventuele vervolgactie.':deliverables[q.n]||outputs[t.i]};
-  });
 }

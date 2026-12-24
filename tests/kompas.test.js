@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 import {VERSION,DEMO,CONTACT,analyse,questions,themes,codes,cleanAnswers,band,example,payload} from '../model.js';
-import {assetflow,health,themeProfile,methodDetails,development,advice} from '../rapport.js';
+import {assetflow,health,themeProfile,methodDetails,development,advice,management} from '../rapport.js';
+import {planningRows} from '../advies.js';
 import {lightOf,calculation,scoreStatus} from '../methodiek.js';
 import {readScan} from '../api/_scan.js';
 import rapport from '../api/rapport.js';
@@ -105,6 +106,12 @@ test('Volledige verwerking met nagebootste e-mail en database. Geen externe verb
   assert.equal(stored[1].payload.score,75);assert.equal(stored[1].payload.notes,undefined);
   assert.deepEqual(stored[1].payload.niveaus.map(x=>x.score),[74,76,76]);
   assert.ok(sent[2].html.includes(CONTACT)&&sent[2].html.includes('Lichtgroen'));
+  for(const mail of sent.slice(1)){
+    assert.ok(mail.html.includes('Integraal eindadvies'));
+    assert.ok(mail.html.includes('16 procentpunt')&&mail.html.includes('Maand 7–12'));
+    assert.ok(mail.html.includes('Strategisch ·')&&mail.html.includes('Tactisch ·')&&mail.html.includes('Operationeel ·'));
+    assert.ok(!mail.html.includes('tien nieuwe meldingen'));
+  }
   assert.ok(!JSON.stringify(sent).includes('afgeschermd'));
   assert.ok(sent[1].html.includes('Test &amp; Co'));
   const bad=response();await result({method:'POST',body:{...scan,voorbeeld:true}},bad);
@@ -144,12 +151,12 @@ test('Hetzelfde organisatietotaal kan om ander advies vragen',()=>{
   assert.notEqual(a.rows[0].reading.improve,b.rows[0].reading.improve);
   assert.notEqual(a.advice,b.advice);
   const c=analyse(questions.map(q=>q.n===127?'E':q.n===95?'D':'A'));
-  assert.equal(c.development[0].question,127);
-  assert.equal(c.development[1].question,95);
-  assert.match(c.development[0].action,/meetbron/);
-  assert.equal(c.development[0].owner,'Contractmanager');
-  assert.match(c.development[0].when,/30 dagen/);
-  assert.equal(analyse(Array(135).fill('A')).development.length,0);
+  assert.equal(c.priorities[0].n,127);
+  assert.equal(c.priorities[1].n,95);
+  assert.match(c.priorities[0].action,/meetbron/);
+  assert.equal(c.priorities[0].owner,'Contractmanager');
+  assert.match(c.plan.steps[0].when,/Maand 1/);
+  assert.equal(analyse(Array(135).fill('A')).priorities.length,0);
 });
 test('Geen score bij lege of uitgesloten groepen, geen veronderstelde sterke of zwakke punten',()=>{
   for(const code of ['-','','?']){
@@ -179,10 +186,10 @@ test('Voorbeeld toont dezelfde berekening, stoplichtkleur en advies als de rappo
   assert.equal(d.themas.length,9);
   assert.equal((themeProfile(r,true).match(/Wat gaat goed/g)||[]).length,9);
   assert.equal((themeProfile(r,true).match(/Wat kan beter/g)||[]).length,9);
-  assert.equal(r.development.length,3);
-  for(const item of r.development){
+  assert.equal(r.plan.steps.length,4);
+  for(const item of r.plan.steps){
     assert.ok(development(r).includes(item.action));
-    assert.ok(item.output&&item.when&&item.why);
+    assert.ok(item.output&&item.when&&item.owner);
   }
   assert.equal(d.analyse.vervolgstap,r.advice);
 });
@@ -195,39 +202,62 @@ test('De vijf niveaus geven in gewone taal een betekenis en een volgende stap',(
     assert.ok(r.grade.plain&&r.grade.next);
     assert.ok(page.includes(r.grade.plain)&&page.includes(r.grade.next));
     assert.ok(health(r).includes(r.grade.plain));
-    assert.equal(r.plan.steps.length,3);
+    assert.equal(r.plan.steps.length,4);
     statements.add(r.grade.plain);
   }
   assert.equal(statements.size,5);
 });
-test('Negen mogelijke hoofdthema’s leveren eigen opdrachten en gespreksvragen op',()=>{
-  const targets=new Set(),agenda=new Set();
-  for(const t of themes){
-    const r=analyse(questions.map(q=>q.theme===t?'C':'A'));
-    assert.equal(r.plan.focus,t.i);
-    assert.ok(r.plan.steps.every(s=>s.when&&s.owner&&s.action&&s.output));
-    assert.ok(advice(r).includes(r.plan.issue));
-    targets.add(r.plan.measure);agenda.add(r.plan.issue);
-  }
-  assert.equal(targets.size,9);assert.equal(agenda.size,9);
+test('De negen thema’s blijven verbonden met hun eigen drie niveaus en het integrale advies',()=>{
+  const answers=sample.answers;
+  const r=analyse(answers),a=r.plan,d=payload(sample),web=management(r);
+  assert.deepEqual(a.sections.flatMap(s=>s.ids).sort((a,b)=>a-b),themes.map(t=>t.i));
+  assert.deepEqual(a.sections.map(s=>s.score),['74%','76%','76%']);
+  assert.deepEqual(d.analyse.samenhang.map(s=>s.tekst),a.sections.map(s=>s.text));
+  assert.equal(new Set(r.rows.flatMap(t=>t.roles)).size,27);
+  assert.equal((web.match(/data-act="detail:/g)||[]).length,9);
+  assert.equal((themeProfile(r,true).match(/Wat vraagt dit thema op elk niveau/g)||[]).length,9);
+  for(const s of a.sections)assert.ok(web.includes(s.text));
+  const main=[a.decision,...a.sections.map(s=>s.text),a.guard,...a.steps.map(s=>s.action),a.issue].join(' ');
+  assert.doesNotMatch(main,/vraag [0-9]|tien meldingen|werkbon|Waterlinie/i);
+  assert.match(a.decision,/16 procentpunt/);
+  assert.match(a.sections[0].text,/samenwerking/i);
+  assert.match(a.sections[1].text,/begroting/i);
+  assert.match(a.sections[2].text,/leveranciers/i);
+  assert.ok(!a.questionText.includes(sample.contact.organisatie));
+  assert.ok(advice(r).includes(a.issue));
 });
-test('Eerst de voorwaarden voor een goede uitvoering, daarna de proef en het besluit',()=>{
+test('Het jaarplan reageert op de verhouding tussen beleid, planning en uitvoering',()=>{
   const r=analyse(sample.answers);
-  assert.equal(r.plan.focus,4);
-  assert.match(r.plan.check,/vraag 119/);
-  assert.match(r.plan.context,/vraag 94/);
-  assert.match(r.plan.steps[0].action,/installatielijst/);
-  assert.match(r.plan.steps[1].action,/tien nieuwe meldingen/);
-  assert.match(r.plan.steps[2].action,/begroting/);
-  assert.match(r.plan.strength,/Samenwerking/);
-  assert.match(r.plan.growth,/67%/);
-  assert.ok(!r.plan.questionText.includes(sample.contact.organisatie));
-  const other=sample.answers.slice();other[93]='A';other[55]='A';
-  assert.doesNotMatch(analyse(other).plan.context,/vraag 94|vraag 56/);
-  const a=analyse(questions.map(q=>['A','C','E'][q.layer]));
-  const b=analyse(questions.map(q=>['E','C','A'][q.layer]));
-  assert.notEqual(a.plan.context+a.plan.guard,b.plan.context+b.plan.guard);
-  assert.equal(a.mean,b.mean);
+  assert.equal(r.plan.route,'begroting');
+  assert.match(r.plan.check,/bewijs van uitgevoerde keuringen/);
+  assert.deepEqual(r.plan.steps.map(s=>s.when),['Maand 1','Maand 2–3','Maand 4–6','Maand 7–12']);
+  assert.ok(r.plan.steps.every(s=>s.owner&&s.action&&s.output));
+  assert.match(r.plan.follow,/twaalf maanden/);
+  const routes=new Set();
+  for(const t of themes){
+    const c=analyse(questions.map(q=>q.theme===t?'C':'A'));
+    assert.equal(c.plan.sections.length,3);
+    assert.ok(c.plan.sections.some(s=>s.ids.includes(t.i)));
+    assert.ok(c.plan.steps.every(s=>s.owner&&s.output&&s.action&&s.when));
+    routes.add(c.plan.route);
+  }
+  assert.ok(routes.size>=5);
+  const plans=[['A','C','E'],['C','E','A'],['E','C','A']].map(arr=>analyse(questions.map(q=>arr[q.layer])));
+  assert.ok(plans.every(r=>r.mean===60));
+  assert.deepEqual(plans.map(r=>r.plan.route),['uitvoering','begroting','koers']);
+  assert.equal(new Set(plans.map(r=>r.plan.decision)).size,3);
+  assert.equal(new Set(plans.map(r=>r.plan.steps[0].output)).size,3);
+});
+test('Onvoldoende gegevens geven alleen een voorstel voor informatieverzameling',()=>{
+  const r=analyse(['A','B','A']);
+  assert.equal(r.plan.type,'aanvullen');
+  assert.deepEqual(r.plan.steps.map(s=>s.when),['Week 1','Week 2','Week 3','Week 4']);
+  assert.doesNotMatch(r.plan.decision,/procentpunt|stevige basis/);
+  assert.equal(r.rows[1].roles[0],'Verzamel eerst informatie.');
+  const limited=analyse(questions.map(q=>[0,1,5].includes(q.theme.i)?'-':'A'));
+  assert.equal(limited.plan.limited,true);
+  assert.match(limited.plan.sections[0].text,/buiten de beoordeling/);
+  assert.deepEqual(limited.rows[0].roles,Array(3).fill('Buiten de beoordeling.'));
 });
 test('Beperkte dekking, aantoonbaar beheer en ontbrekend bewijs hebben een eigen vervolg',()=>{
   const a=Array(135).fill('A');
@@ -238,8 +268,8 @@ test('Beperkte dekking, aantoonbaar beheer en ontbrekend bewijs hebben een eigen
   a[118]='?';
   const r=analyse(a);
   assert.equal(r.mean,100);assert.equal(r.plan.type,'controleren');
-  assert.match(r.plan.check,/vraag 119/);
-  assert.match(r.plan.steps[0].action,/keuringsrapport/);
+  assert.match(r.plan.check,/bewijs van uitgevoerde keuringen/);
+  assert.match(r.plan.steps[0].action,/open punten/);
   assert.doesNotMatch(r.plan.check,/niet uitgevoerd/);
 });
 test('Het korte eindadvies heeft drie pagina’s en uitsluitend een openbare contactlink',async()=>{
@@ -256,4 +286,17 @@ test('Het korte eindadvies heeft drie pagina’s en uitsluitend een openbare con
   const doc=await PDFDocument.load(await readFile(new URL('../voorbeeldadvies.pdf',import.meta.url)));
   assert.equal(doc.getPageCount(),3);
   assert.match(doc.getTitle(),/Voorbeeld.*Eindadvies/);
+});
+
+test('Bewerkbare planning neemt de inhoud van het rapport over zonder contactgegevens',()=>{
+  const r=analyse(sample.answers),rows=planningRows(r.plan);
+  assert.equal(rows[1][0],'Direct');
+  assert.equal(rows.at(-1)[1],'Na 12 maanden');
+  assert.ok(rows.every(row=>row.length===11));
+  assert.ok(r.plan.steps.every(s=>rows.some(row=>row[1]===s.when&&row[3]===s.owner&&row[5]===s.output)));
+  assert.ok(!JSON.stringify(rows).includes(sample.contact.organisatie));
+  assert.ok(development(r).includes('data-act="planning"'));
+  const early=planningRows(analyse(['C']).plan);
+  assert.equal(early.at(-1)[1],'Na de werksessies');
+  assert.equal(early.length,6);
 });

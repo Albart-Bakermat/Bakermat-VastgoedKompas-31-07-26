@@ -93,62 +93,70 @@ export async function createResultPdf(data,{beknopt=false}={}){
     box(M,149,width,103,shade(r.mean));box(M,149,5,103,tint(r.mean));
     text('GEZONDHEIDSSCORE',M+15,170,8.5,bold,muted);
     text(percent(r.mean),M+14,211,37,bold,ink,117);
-    text(scoreStatus(r),M+15,234,8.6,bold,muted,126);
+    text(scoreStatus(r),M+15,234,scoreStatus(r).length>24?7.8:8.6,bold,muted,131);
     dot(M+154,170,r.mean);
     text(lightOf(r.mean)+'   /   '+r.grade.level+'   /   '+(a.limited?'Beperkt beeld':r.grade.label),M+165,174,10.4,bold,ink,width-171);
     para(a.limited?'De score beschrijft alleen de beoordeelde vragen. U heeft nog te weinig informatie om de hele vastgoedorganisatie te beoordelen.':r.grade.plain,M+149,195,width-163,10.7,normal,ink,13.8);
     text(coverage(r)+'   /   '+r.unknown+' onbekend   /   '+r.excluded+' n.v.t.   /   '+r.open+' open',M+149,239,9.3,normal,muted);
-    text('ONS ADVIES',M,282,9.3,bold,forest);
-    const reason=[a.why,a.context,a.strength,a.growth].filter(Boolean);
-    // Reserve room for the outcome and the scope even for long answers.
-    const headSize=lines(a.title,width,19,bold).length>2?16.8:19;
-    const bodySize=[11.5,11.2,11,10.8,10.5,10.2,10,9.8].find(sz=>{
-      const n=reason.reduce((total,x)=>total+lines(x,width,sz).length,0);
-      return 310+lines(a.title,width,headSize,bold).length*23+lines(a.decision,width,sz+0.6).length*16.5+39+n*sz*1.35+8*reason.length<651;
-    })||9.6;
-    y=para(a.title,M,308,width,headSize,bold,ink,23);
-    y=para(a.decision,M,y+4,width,bodySize+.6,normal,ink,16.5);
-    text('Waarom hier beginnen?',M,y+18,14.4,bold,forest);
-    y+=39;
-    for(const value of reason)y=para(value,M,y,width,bodySize,normal,ink,bodySize*1.35)+8;
-    const goalY=Math.max(611,Math.min(655,y+8));
-    box(M,goalY,width,84,light);box(M,goalY,4,84,green);
-    text(a.limited?'Wat heeft u nodig?':'Waaraan merkt u dat het werkt?',M+15,goalY+22,12.7,bold,forest);
-    para(a.measure,M+15,goalY+42,width-30,10.9,normal,ink,14);
-    para(method.scope,M,756,width,9.5,normal,muted,12);
-    text('02   Stappenplan      /      03   Gezondheidsniveaus en vervolgafspraak'+(beknopt?'':'      /      04   Onderbouwing'),M,782,9.1,bold,forest);
-
-    title('02   /   Stappenplan',a.limited?'Stappenplan voor een bruikbare beoordeling':'Uw stappenplan voor gezond vastgoedbeheer');
-    para(a.guard,M,130,width,10.7,normal,muted,14);
-    const warningText=a.check||'Kies één opdracht tegelijk. Bespreek de mogelijke gevolgen van uitstel voor gebruikers en bepaal samen welk werk voorrang krijgt.';
-    const noteHeight=lines(warningText,width-26,10).length*13+22;
-    box(M,164,width,noteHeight,a.check?color('fff2da'):light);
-    box(M,164,4,noteHeight,a.check?color('d39733'):green);
-    para(warningText,M+13,181,width-26,10,normal,a.check?warning:forest,13);
-    const rowStart=164+noteHeight+17;
-    function stepHeight(s,sz){
-      return 55+lines(s.action,width-54,sz).length*sz*1.31+lines(s.output,width-115,sz-.35).length*(sz-.35)*1.3;
+    // The short PDF and the full report share the same reading and calendar.
+    // Size from measured paragraphs to avoid truncating long Dutch words or findings.
+    const options=[11.6,11.4,11.2,11,10.8,10.6,10.4,10.2,10,9.8,9.6,9.4,9.2,9];
+    const headSize=lines(a.title,width,18.3,bold).length>1?16.6:18.3;
+    const h1=lines(a.title,width,headSize,bold).length*21;
+    const height=sz=>h1+lines(a.decision,width,sz+.35).length*(sz+.35)*1.32+
+      a.sections.reduce((h,s)=>h+31+lines(s.text,width,sz).length*sz*1.3,0);
+    const sz=options.find(n=>height(n)<=378)||8.8;
+    const spacing=Math.max(0,Math.min(10,(378-height(sz))/3));
+    y=para(a.title,M,282,width,headSize,bold,ink,21);
+    y=para(a.decision,M,y+1,width,sz+.35,normal,ink,(sz+.35)*1.32);
+    for(const s of a.sections){
+      const size=lines(s.heading,width-52,13,bold).length>1?12:13;
+      y+=spacing;
+      text(s.heading,M,y+11,size,bold,forest,width-52);
+      text(s.score,R-38,y+11,12.2,bold,ink,38);
+      y=para(s.text,M,y+31,width,sz,normal,ink,sz*1.30);
     }
-    const stepSize=[11.3,11.1,10.9,10.7,10.5,10.3,10.1,9.9,9.7].find(sz=>a.steps.reduce((sum,s)=>sum+stepHeight(s,sz),rowStart)<=682)||9.5;
-    const space=(682-rowStart-a.steps.reduce((sum,s)=>sum+stepHeight(s,stepSize),0))/3;
+    const goalY=665;
+    box(M,goalY,width,69,light);box(M,goalY,4,69,green);
+    text(a.limited?'Wanneer is het beeld compleet?':'Zo herkent u een gezonde vastgoedorganisatie',M+13,goalY+18,11.7,bold,forest);
+    para(a.measure,M+13,goalY+35,width-26,10.2,normal,ink,13);
+    para(method.scope,M,752,width,9.5,normal,muted,12);
+    text('02   Prioriteiten en tijdpad      /      03   Gezondheidsniveaus en vervolgafspraak'+(beknopt?'':'      /      04   Onderbouwing'),M,780,9.2,bold,forest);
+
+    title('02   /   Prioriteiten',a.limited?'Stappenplan voor de komende vier weken':'Stappenplan voor het eerste jaar');
+    const before=para(a.guard,M,131,width,10.9,normal,muted,14.4);
+    let rowStart=before+12;
+    if(a.check){
+      const noteHeight=lines(a.check,width-26,9.8).length*12.5+17;
+      box(M,before+2,width,noteHeight,color('fff2da'));
+      box(M,before+2,4,noteHeight,color('d39733'));
+      para(a.check,M+13,before+18,width-26,9.8,normal,warning,12.5);
+      rowStart=before+noteHeight+17;
+    }
+    const stepHeight=(s,n)=>48+lines(s.action,width-43,n).length*n*1.27+
+      lines(s.output,width-101,n-.2).length*(n-.2)*1.26;
+    const available=693-rowStart;
+    const required=n=>a.steps.reduce((sum,s)=>sum+stepHeight(s,n),0);
+    const stepSize=options.find(n=>required(n)<=available-20)||8.8;
+    const space=(available-required(stepSize))/a.steps.length;
     y=rowStart;
     a.steps.forEach((s,i)=>{
-      const x=M+44;
+      const x=M+42;
       box(M,y,32,32,ink);
-      text('0'+(i+1),M+7,y+21,13.5,bold,white);
-      text(s.title,x,y+12,13.1,bold,ink,width-132);
-      text(s.when,R-77,y+12,10.2,bold,forest,77);
-      text(s.owner,x,y+30,9.8,bold,forest,width-44);
-      const after=para(s.action,x,y+49,width-54,stepSize,normal,ink,stepSize*1.31);
-      text('Resultaat',x,after+6,stepSize-.35,bold,forest);
-      para(s.output,x+61,after+6,width-115,stepSize-.35,normal,muted,(stepSize-.35)*1.3);
+      text('0'+(i+1),M+7,y+21,13.4,bold,white);
+      text(s.title,x,y+12,12.6,bold,ink,width-130);
+      text(s.when,R-77,y+12,10.3,bold,forest,77);
+      text(s.owner,x,y+27,9.5,bold,forest,width-44);
+      const after=para(s.action,x,y+43,width-43,stepSize,normal,ink,stepSize*1.27);
+      text('Resultaat',x,after+3,stepSize-.2,bold,forest);
+      para(s.output,x+58,after+3,width-101,stepSize-.2,normal,muted,(stepSize-.2)*1.26);
       y+=stepHeight(s,stepSize)+space;
-      if(i<2)box(M,y-space/2-2,width,1,line);
+      if(i<a.steps.length-1)box(M,y-space/2-4,width,.8,line);
     });
-    box(M,686,width,67,paper);
-    text(a.limited?'Na de werksessie':'Na de proef',M+13,706,11.7,bold,forest);
-    para(a.follow,M+13,724,width-26,10.4,normal,ink,13.7);
-    para('Termijnen, rollen en aantallen zijn een voorstel. Pas ze aan de risico’s en de beschikbare tijd van uw team aan.',M,774,width,9.3,normal,muted,11);
+    box(M,694,width,60,paper);
+    text(a.limited?'Na de werksessies':'Toets het effect',M+13,711,11.2,bold,forest);
+    para(a.follow,M+13,728,width-26,10.1,normal,ink,13);
+    text('De planning en rollen zijn een voorstel. Stem ze af op de risico’s en de beschikbare capaciteit.',M,774,9.6,normal,muted);
 
     title('03   /   Vervolgafspraak','Wat betekent uw gezondheidsniveau?');
     text(calculation(r)+'    /    '+coverage(r)+'    /    '+scoreStatus(r),M,131,10.3,bold,muted);
@@ -163,12 +171,12 @@ export async function createResultPdf(data,{beknopt=false}={}){
       const bottom=para(g.plain,x,yy+16,tw,sz,normal,ink,12.4);
       para(g.next,x,bottom+3,tw,sz-.3,bold,forest,12);
     });
-    text('Vervolgafspraak met Bakermat Vastgoedmanagement',M,540,15.2,bold);
-    y=para(a.issue,M,562,width,12.1,bold,forest,15.5)+5;
-    y=labelled('Nodig uit',a.people+'.',y,M,width,10.4,97)+6;
-    y=labelled('Neem mee','Uw eindadvies, '+a.bring+'.',y,M,width,10.4,97)+6;
-    y=labelled('Doel',a.contactOutcome,y,M,width,10.4,97);
-    link('Maak een afspraak met Bakermat Vastgoedmanagement',CONTACT,M,691,320);
+    text('Vervolgafspraak met Bakermat Vastgoedmanagement',M,535,15.2,bold);
+    y=para(a.issue,M,557,width,11.9,bold,forest,14.9)+5;
+    y=labelled('Nodig uit',a.people+'.',y,M,width,10,89)+6;
+    y=labelled('Neem mee','Uw eindadvies, '+a.bring+'.',y,M,width,10,89)+6;
+    y=labelled('Doel',a.contactOutcome,y,M,width,10,89);
+    link('Maak een afspraak met Bakermat Vastgoedmanagement',CONTACT,M,700,320);
     text('www.bakermatvm.nl/contact    /    info@bakermatvm.nl    /    06 43 01 33 27',M,743,10,bold,forest);
     para('Via het contactformulier vraagt u een gesprek aan over de vraag hierboven. U bepaalt zelf welke informatie u deelt. Uw rapport wordt niet automatisch meegestuurd.',M,763,width,9.6,normal,muted,12.5);
     if(beknopt)return Buffer.from(await pdf.save());
@@ -198,29 +206,29 @@ export async function createResultPdf(data,{beknopt=false}={}){
     text('De demo gebruikt fictieve gegevens. Uw eigen scan blijft apart.',M+15,711,9.5,normal,white);
     link('Bekijk de AssetFlow-demo',DEMO,M+15,725,166,lime,ink);
 
-    title('Themaoverzicht','De negen thema’s in samenhang','De percentages tonen waar de organisatie sterk staat en waar verbetering mogelijk is. Onder elke score staat het aantal beoordeelde vragen. Een streepje betekent dat er geen score is.');
-    const columns=[...layers.map(l=>l.name),'Totaal'];
-    text('Thema en stoplicht',M,179,10,bold,muted);
-    columns.forEach((v,i)=>text(v,M+211+i*77,179,9.5,bold,muted));
+    title('Themaoverzicht','De negen thema’s in samenhang','Lees van links naar rechts wat bestuur, planning en uitvoering van elkaar nodig hebben. De tekst bij elke score beschrijft de opdracht op dat niveau. De volgende pagina’s geven de onderbouwing per thema.');
+    const firstW=139,cellW=(width-firstW)/3;
+    text('Thema en totaal',M,178,10,bold,muted);
+    layers.forEach((l,i)=>text(l.name,M+firstW+7+i*cellW,178,10,bold,muted));
     r.rows.forEach((t,i)=>{
-      const yy=190+i*48;
+      const yy=187+i*59;
       box(M,yy,width,.5,line);
-      text((i+1)+'   '+t.title,M,yy+18,10,bold,ink,196);
-      dot(M+6,yy+32,t.mean);
-      text(lightOf(t.mean)+'  /  '+labelOf(t.mean),M+16,yy+35,9,normal,muted,188);
-      [...t.layers,t].forEach((v,j)=>{
-        const x=M+207+j*77;
-        box(x,yy+5,72,37,shade(v.mean));
-        text(percent(v.mean),x+10,yy+21,11,bold);
-        text(count(v),x+10,yy+34,8.7,normal,muted);
+      const headEnd=para(t.title,M,yy+13,firstW-5,9.4,bold,ink,10.7);
+      dot(M+5,headEnd+1,t.mean);
+      text(percent(t.mean)+'  ·  '+lightOf(t.mean),M+15,headEnd+4,9.3,bold,ink,firstW-19);
+      text(labelOf(t.mean)+'  ·  '+count(t),M,headEnd+16,8.7,normal,muted,firstW-4);
+      t.layers.forEach((v,j)=>{
+        const x=M+firstW+j*cellW;
+        box(x,yy+2,cellW-3,55,shade(v.mean));
+        text(percent(v.mean),x+6,yy+15,10.2,bold);
+        text(count(v),x+cellW-34,yy+15,8.4,normal,muted,30);
+        const size=[9.4,9.2,9,8.8,8.6,8.4].find(n=>lines(t.roles[j],cellW-14,n).length<=3)||8.1;
+        para(t.roles[j],x+6,yy+28,cellW-14,size,normal,ink,10.6);
       });
     });
-    box(M,624,width,39,ink);text('Gehele organisatie',M+10,648,11,bold,white);
-    [...r.layers,r].forEach((v,j)=>text(percent(v.mean),M+217+j*77,648,11,bold,white));
-    text('Hoe sluiten de drie niveaus op elkaar aan?',M,691,13.5,bold);
-    y=para(r.balance,M,712,width,10.2,normal,ink,13);
-    para(r.insight.link,M,y+5,width,10.2,normal,muted,13);
-
+    box(M,720,width,32,ink);text('Organisatie   '+percent(r.mean),M+9,740,10.6,bold,white);
+    r.layers.forEach((v,j)=>text(percent(v.mean)+'    '+v.num+' van '+v.total,M+firstW+7+j*cellW,740,10.2,bold,white));
+    text('Iedere vraag telt één keer. Een streepje betekent dat er voor dit onderdeel geen score beschikbaar is.',M,773,9.4,normal,muted);
     for(let n=0;n<3;n++){
       title('Thema-analyse','Analyse per thema','Thema’s '+(n*3+1)+' t/m '+(n*3+3)+'   /   De genoemde vragen vindt u terug in het antwoordenoverzicht.');
       y=149;

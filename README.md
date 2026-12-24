@@ -9,7 +9,7 @@ Het VastgoedKompas geeft een indicatieve gezondheidsscore voor de vastgoedorgani
 - De startpagina, themanavigatie, resultaten en het beheer sluiten aan bij de vormgeving van de Bakermat AssetFlow-demo.
 - De vragen behandelen onder meer toekomstige huisvesting, risico’s bij uitstel, onderhoudsdekking, de herkomst van gegevens, energie en keuringsbewijs.
 - Het fictieve voorbeeld De Waterlinie werkt zonder aanmelding. De demo van AssetFlow opent apart. Er worden geen antwoorden of contactgegevens doorgegeven.
-- De verbeteragenda verwijst naar de betreffende vraag, de te controleren informatie en de voorgestelde rol. Een CSV biedt ruimte voor opvolging en een streefdatum.
+- Het stappenplan is als bewerkbare CSV te downloaden met ruimte voor eigenaren, datums, voortgang en besluiten. De verbeteragenda verwijst naar de betreffende vraag, de te controleren informatie en de voorgestelde rol. Een CSV biedt ruimte voor opvolging en een streefdatum.
 - Het optionele werkblad helpt een huisvestingsplan en nulmeting voor te bereiden. De gebruiker beoordeelt de gegevens zelf. Er is geen automatische import of besluitvorming.
 - Rapport en beheer vermelden de vragenlijstversie. Het dashboard kan eerdere resultaten apart tonen.
 
@@ -27,18 +27,18 @@ De score is de som van de punten gedeeld door het maximum voor de beoordeelde vr
 | 61–80% | Lichtgroen | Voldoende | Basis op orde, uitbouwen |
 | 81–100% | Groen | Goed | Volwassen en gezonde organisatie |
 
-## Van zelfbeoordeling naar eindadvies
+## Van zelfbeoordeling naar advies en jaarplan
 
-De eerste drie pagina’s vormen het zelfstandige eindadvies. De eerste pagina verbindt de gezondheidsscore met één besluit, de reden voor de gekozen volgorde en een toetsbaar resultaat. Pagina twee bevat een voorstel voor drie stappen met rollen, tijd en oplevering. Pagina drie beschrijft de vijf gezondheidsniveaus in gewone taal en bereidt de vervolgafspraak met Bakermat voor.
+De eerste drie pagina’s van het volledige rapport vormen ook het zelfstandige eindadvies. De eerste pagina beschrijft de onderlinge afhankelijkheden van de negen thema’s. De tweede geeft een volgorde van besluiten, verantwoordelijkheden, termijnen en beoogde resultaten. De derde licht de vijf gezondheidsniveaus toe en bereidt de vervolgafspraak met Bakermat voor.
 
-Het volledige rapport begint met hetzelfde advies. Daarna volgen de berekening, de vergelijking van strategie, planning en uitvoering, de negen thema-analyses en de ingevulde antwoorden. De fictieve voorbeeldscan telt 132 beoordeelde vragen en komt uit op 9.900 ÷ 13.200 × 100% = 75%. De score is voorlopig omdat twee antwoorden onbekend zijn.
+Het volledige voorbeeldrapport telt 17 pagina’s. Na het advies volgen de berekening, een overzicht met opdrachten voor de negen thema’s op alle drie de niveaus, de thema-analyses en de ingevulde antwoorden. De fictieve voorbeeldscan telt 132 beoordeelde vragen en komt uit op 9.900 ÷ 13.200 × 100% = 75%. De score is voorlopig omdat twee antwoorden onbekend zijn.
 
-De adviesregels in `advies.js` veranderen de puntentelling niet.
+De adviesregels in `advies.js` veranderen de puntentelling niet. Het webrapport, de twee pdf’s en de e-mail gebruiken dezelfde analyse.
 
-- Eerst aanvullen als minder dan de helft van de vragen is beoordeeld in totaal of op een niveau, of als een toepasselijk thema minder dan de helft van zijn toepasselijke vragen met score heeft.
-- Een gericht verbeteradvies kiest het laagst scorende thema met ten minste acht scores en een antwoord van 60 punten of minder. Als geen van de thema’s met een verbeterpunt acht scores haalt, volgt eerst een voorstel om de afbakening te toetsen. Bij gelijke themascores geeft de vraagvolgorde de doorslag.
-- De eerste stap kan bij een ander thema liggen. Zo kunnen tegenstrijdige brongegevens de onderhoudsplanning beïnvloeden. Controle van bewijs voor keuringen en energieverplichtingen krijgt afzonderlijke aandacht, ook als het gemiddelde hoog is.
-- Bij alleen A en B voor de beoordeelde vragen volgt een praktijktoets op overdraagbaarheid of ontbrekende onderbouwing. Termijnen, aantallen en rollen zijn voorstellen. Verifieer die met de betrokken medewerkers en documenten.
+- Het advies bespreekt de samenhang van vastgoedstrategie, organisatie en samenwerking, van gegevens, onderhoudsplan en budget en van processen, leveranciers en duurzaamheid. De drie verbanden krijgen geen eigen puntentelling. Elk van de negen thema’s heeft opdrachten voor alle drie de niveaus.
+- Een verschil van ten minste tien afgeronde procentpunten is een signaal om de overdracht tussen niveaus te onderzoeken. Eerst worden de totaalscores per niveau vergeleken. Als die dicht bij elkaar liggen, kijkt het advies naar de grootste verschillen binnen volledig beoordeelde thema’s. De vergelijking geeft geen bewijs van een oorzaak.
+- De eerste prioriteit hangt af van de scores per niveau, de samenhang tussen thema’s en terugkerende aandachtspunten. De planning voor het eerste jaar bestaat uit vier perioden. Bij alleen A en B voor de beoordeelde vragen ligt het accent op behoud en toetsing. Open bewijscontroles blijven zichtbaar ongeacht het gemiddelde.
+- Als minder dan de helft van de vragen in totaal of op een niveau is beoordeeld, volgt eerst een voorstel voor vier weken informatieverzameling. Dat geldt ook bij minder dan de helft van de toepasselijke vragen in een thema, een volledig ontbrekend verband, of wanneer elk thema met een verbeterpunt minder dan acht scores heeft. Voor interpretatie van een thema zijn minimaal acht scores en ten minste één antwoord per niveau nodig.
 
 De knop voor de vervolgafspraak opent het bestaande contactformulier. De gebruiker kan de gespreksvraag zelf kopiëren. Het formulier en de AssetFlow-demo krijgen geen antwoorden via de link.
 

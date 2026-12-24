@@ -35,15 +35,16 @@ export function methodDetails(s){
     <p class="note"><strong>${method.formula}</strong><br>${s?.num?'Uw berekening · '+calculation(s):'Rekenvoorbeeld per thema · 1.050 ÷ 1.500 × 100% = 70%'}</p>
     <p>${method.missing} Het laagste antwoord is E met 20 punten.</p>
     <h3>De vijf gezondheidsniveaus</h3>${scaleTable(s)}<p>${method.meaning}</p>
-    <h3>Hoe kiezen we de eerste stap?</h3>
-    <p>We zoeken het laagst scorende thema met minstens acht beoordeelde vragen en een antwoord van 60 punten of minder. Daarna kijken we wat daarvoor eerst nodig is, zoals een betrouwbare objectlijst of een budgetbesluit. Een open controle over keuringen of verplichtingen blijft altijd apart zichtbaar.</p>
-    <p>We adviseren eerst meer informatie te verzamelen als minder dan de helft van de vragen is beoordeeld, in totaal of op één van de drie niveaus. Dit geldt ook als binnen een thema minder dan de helft van de toepasselijke vragen is beoordeeld of als elk thema met een verbeterpunt minder dan acht scores heeft. Als alle beoordeelde antwoorden A of B zijn, volgt een praktijktoets. De termijnen en aantallen in het advies zijn voorstellen die u kunt aanpassen.</p>
+    <h3>Van scores naar een integraal advies</h3>
+    <p>We vergelijken de drie niveaus en kijken binnen elk thema waar de verschillen zitten. Bij een verschil vanaf tien procentpunt bespreken we hoe een besluit van het ene niveau doorwerkt op het andere. Bij de vergelijking binnen een thema gebruiken we daarvoor alleen volledig beoordeelde thema’s.</p>
+    <p>De analyse verbindt de negen thema’s. Eerst kijken we naar koers, mensen en samenwerking. Daarna naar gebouwgegevens, onderhoud en geld. Ten slotte toetsen we hoe werkprocessen, leveranciers en duurzaamheid samenkomen in de uitvoering. Elk thema speelt op alle drie de niveaus. Deze verbanden leveren geen extra punten op.</p>
+    <p>Bij te weinig informatie volgt een voorstel om de beoordeling aan te vullen. Als alle beoordeelde antwoorden A of B zijn, ligt de nadruk op behoud en toetsing. De prioriteiten en termijnen zijn een advies op basis van de ingevulde antwoorden.</p>
     <h3>Hoe onderbouwt u de uitkomst?</h3>
     <p>${method.evidence}</p><p>${method.scope}</p></div>`;
 }
 export function introduction(){
   return `<div class="sectionhead"><div><h2>Wat meet de gezondheidsscore?</h2>
-    <p>Ook als het dagelijks beheer goed loopt, kan het afhangen van een paar ervaren medewerkers. Het Kompas laat per thema zien hoe uw organisatie de taken verdeelt, afspraken vastlegt en resultaten controleert.</p></div></div>
+    <p>Een gezonde vastgoedorganisatie maakt keuzes die passen bij haar doelen, heeft de mensen en middelen om ze uit te voeren en gebruikt de resultaten om bij te sturen. Het Kompas laat zien hoe de negen thema’s op die drie niveaus samenhangen.</p></div></div>
     ${levelCards()}
     <p class="method-summary"><strong>9 thema’s × 15 vragen.</strong> Elke vraag telt even zwaar en levert maximaal 100 punten op. Voor de hele organisatie zijn dat 13.500 punten. ${method.scope}</p>
     <details class="method-box"><summary>Bekijk de berekening en de vijf gezondheidsniveaus</summary>${methodDetails()}</details>`;
@@ -89,6 +90,8 @@ function analysis(t){
       <div><dt>Ontwikkelrichting</dt><dd>${a.direction}</dd></div>
       <div><dt>Advies</dt><dd>${a.advice}</dd></div>
     </dl>
+    <h3>Wat vraagt dit thema op elk niveau?</h3>
+    <dl class="analysis-items roles">${t.roles.map((assignment,i)=>`<div><dt>${layers[i].name} · ${percent(t.layers[i].mean)}</dt><dd>${assignment}</dd></div>`).join('')}</dl>
     <p class="small">${t.unknown} onbekend · ${t.open} open · ${t.excluded} niet van toepassing</p>
     <div class="actions no-print"><button type="button" class="soft" data-act="aboutScore:${t.i}">Alle vragen van dit thema</button>
     ${selected?`<button type="button" class="plain" data-act="q:${selected.i}">Naar vraag ${selected.n}</button>`:''}</div>
@@ -98,9 +101,9 @@ export function themeProfile(r,report){
   const first=r.priorities[0]?.theme.i??r.rows.find(t=>t.num)?.i;
   return `<section class="card matrix">
     <div class="splitline"><h2>Analyse per thema</h2><button class="plain no-print" type="button" data-act="expand">Alle analyses openen</button></div>
-    <p>Open een thema voor de duiding en het advies. Onder elk percentage ziet u hoeveel vragen meetellen. Een streepje betekent dat er nog geen score is.</p>
+    <p>Open een thema voor de onderbouwing en de opdrachten op alle drie de niveaus. Onder elk percentage ziet u hoeveel vragen meetellen. Een streepje betekent dat er nog geen score is.</p>
     <div class="matrix-grid matrix-label"><b>Thema</b>${layers.map(l=>`<b>${l.name}</b>`).join('')}<b>Totaal</b></div>
-    ${r.rows.map(t=>`<details class="theme-row" ${report&&first===t.i?'open':''}>
+    ${r.rows.map(t=>`<details id="thema-${t.i}" class="theme-row" ${report&&first===t.i?'open':''}>
       <summary><span class="theme-label">${t.title}<small>${lightOf(t.mean)} · ${labelOf(t.mean)}</small></span>${[...t.layers,t].map((s,i)=>`<span class="matrix-cell"><span class="mini">${layers[i]?.name||'Totaal'}</span>${cell(s)}</span>`).join('')}</summary>
       ${analysis(t)}
     </details>`).join('')}
@@ -109,44 +112,50 @@ export function themeProfile(r,report){
 export function management(r){
   if(!r.num)return '';
   const a=r.plan;
-  return `<section class="card management">
-    <div class="overline">${a.limited?'Voorlopig advies':r.partial?'Eindadvies op basis van uw antwoorden':'Ons eindadvies'}</div>
-    <h2>${a.title}</h2><p class="decision">${a.decision}</p>
-    <h3>Waarom hier beginnen?</h3><p>${a.why}</p>
-    <p>${a.context}</p><p>${a.strength}</p>${a.growth?`<p>${a.growth}</p>`:''}
-    <div class="target"><h3>${a.limited?'Wat heeft u nodig?':'Waaraan merkt u dat het werkt?'}</h3><p>${a.measure}</p></div>
+  return `<article class="card management ${tone(r)}">
+    <div class="overline">${a.limited?'Voorlopig advies':'Integraal eindadvies'} · Negen thema’s in samenhang</div>
+    <h2>${a.title}</h2>
+    <div class="overview-score">
+      <strong>${percent(r.mean)}</strong><div><b>${r.grade.level} · ${lightOf(r.mean)}</b>
+      <small>${scoreStatus(r)} · ${coverage(r)}</small></div>
+      <span>${a.limited?'De beschikbare antwoorden geven nog geen volledig beeld van de organisatie.':r.grade.plain}</span>
+    </div>
+    <p class="decision">${a.decision}</p>
+    ${a.sections.map(s=>`<section class="advice-part">
+      <div class="splitline"><h3>${s.heading}</h3><span class="tag">${s.score}</span></div>
+      <p>${s.text}</p>
+      <div class="source-links no-print" aria-label="Bijbehorende thema-analyses">${s.ids.map(i=>`<button type="button" class="plain" data-act="detail:${i}" aria-label="Open thema ${r.rows[i].title}">${r.rows[i].title} ${percent(r.rows[i].mean)}</button>`).join('')}</div>
+    </section>`).join('')}
+    <div class="target"><h3>${a.limited?'Wanneer is het beeld compleet?':'Waaraan herkent u een gezonde vastgoedorganisatie?'}</h3><p>${a.measure}</p></div>
     <div class="actions no-print"><button class="plain" data-act="appointment" type="button">${icon('MessagesSquare')}Bereid uw vervolgafspraak met Bakermat voor</button></div>
-  </section>`;
+  </article>`;
 }
 export function development(r){
   if(!r.num)return '';
   const a=r.plan;
   return `<section class="card development">
-    <div class="overline">Voorstel voor uw organisatie</div>
-    <h2>${a.limited?'Stappenplan voor een bruikbare beoordeling':'Uw stappenplan voor gezond vastgoedbeheer'}</h2>
+    <div class="overline">Prioriteiten en planning · voorstel</div>
+    <h2>${a.limited?'Uw stappenplan voor de komende vier weken':'Uw stappenplan voor het eerste jaar'}</h2>
     <p>${a.guard}</p>
+    ${a.check?`<div class="note warn"><strong>Direct aandacht voor bewijs</strong><p>${a.check}</p></div>`:''}
     ${a.steps.map((s,i)=>`<div class="priority">
       <b class="rank">0${i+1}</b><div><div class="splitline"><h3>${s.title}</h3><span class="tag">${s.when}</span></div>
       <p class="step-owner">${s.owner}</p><p>${s.action}</p>
       <p><strong>Resultaat</strong> · ${s.output}</p></div>
     </div>`).join('')}
-    <div class="target"><h3>${a.limited?'Na de werksessie':'Na de proef'}</h3><p>${a.follow}</p></div>
-    <p class="small">De planning, rollen en aantallen zijn een voorstel. Stem ze af op de risico’s en de tijd die uw team beschikbaar heeft.</p>
-    ${!a.limited&&r.development.length?`<details class="source-actions no-print"><summary>Bekijk de onderliggende verbeterpunten</summary>
-      <p>Deze punten verklaren waar de scan aanleiding geeft om verder te kijken. Bespreek welke acties bij de eerste opdracht horen.</p>
-      ${r.development.map(d=>`<div class="line"><h3>${d.name} · ${d.score}</h3>
-      <p>${d.why}</p><p>${d.action}</p>
-      <button class="plain" data-act="q:${d.question}" type="button">Bekijk vraag ${d.question}</button></div>`).join('')}
-    </details>`:''}
+    <div class="target"><h3>${a.limited?'Na de werksessies':'Toets het effect'}</h3><p>${a.follow}</p></div>
+    <p class="small">Stem de planning en de rollen af op de risico’s en de beschikbare capaciteit.</p>
+    <div class="actions line no-print"><button type="button" class="soft" data-act="planning">${icon('Download')}Download bewerkbaar stappenplan (.csv)</button></div>
   </section>`;
 }
+
 export function advice(r){
   if(!r.num)return '';
   const a=r.plan;
   return `<section class="card takeaway" tabindex="-1" id="appointment">
     <div class="overline">Vervolgafspraak met Bakermat Vastgoedmanagement</div>
     <h2>${a.issue}</h2>
-    <p>Een adviseur van Bakermat kan met u de oorzaken onderzoeken en bepalen wat uw team direct kan doen en waar een besluit van de leiding nodig is.</p>
+    <p>Bespreek met Bakermat hoe de negen thema’s bij u samenhangen. Toets de voorgestelde volgorde aan uw bestuurlijke agenda, de begrotingscyclus en de beschikbare mensen.</p>
     <dl class="analysis-items">
       <div><dt>Nodig uit</dt><dd>${a.people}.</dd></div>
       <div><dt>Neem mee</dt><dd>Uw eindadvies, ${a.bring}.</dd></div>

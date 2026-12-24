@@ -114,7 +114,11 @@ test('Het eindadvies staat boven de cijfers en heeft een aparte gespreksvraag en
   tap('example');
   const html=get('content').innerHTML;
   assert.ok(html.includes('Uw eindadvies')&&html.includes('Uw stappenplan'));
-  assert.ok(html.indexOf('Waarom hier beginnen?')<html.indexOf('Analyse per thema'));
+  assert.ok(html.includes('Negen thema’s in samenhang'));
+  assert.ok(html.indexOf('Negen thema’s in samenhang')<html.indexOf('Uw stappenplan'));
+  assert.ok(html.indexOf('Uw stappenplan')<html.indexOf('Analyse per thema'));
+  assert.ok(html.includes('Maand 7–12'));
+  assert.ok(!html.includes('Na de proef'));
   assert.ok(html.indexOf('Uw stappenplan')<html.indexOf('Maak een afspraak met Bakermat'));
   assert.ok(html.includes('data-act="pdfShort"')&&html.includes('data-act="pdf"'));
   assert.ok(html.includes('data-act="copyRequest"'));
