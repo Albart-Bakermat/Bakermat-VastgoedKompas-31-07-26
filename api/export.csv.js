@@ -4,7 +4,7 @@ export default async function handler(req, res) {
   if (!requireAdmin(req, res)) return;
 
   const items = await listSubmissions();
-  const rows = [["Datum","Type","Naam","Organisatie","E-mail","Score","Gezondheidsniveau","Stoplicht","Versie","Met score","Onbekend","Niet van toepassing","Open"]];
+  const rows = [["Datum","Type","Naam","Organisatie","E-mail","Score","Gezondheidsniveau","Stoplicht","Versie","Met score","Onbekend","Niet van toepassing","Open","Kwalificatie","Punten","Maximum beoordeeld","Strategisch (%)","Tactisch (%)","Operationeel (%)"]];
 
   for (const item of items) {
     const p = item.payload || {};
@@ -16,7 +16,8 @@ export default async function handler(req, res) {
       p.email || "",
       p.score || "",
       p.gezondheidsniveau || "",
-      p.stoplicht || "",p.versie || "Eerder",p.ingevuld ?? "",p.onbekend ?? "",p.nvt ?? "",p.open ?? ""
+      p.stoplicht || "",p.versie || "Eerder",p.ingevuld ?? "",p.onbekend ?? "",p.nvt ?? "",p.open ?? "",
+      p.kwalificatie||"",p.punten??"",p.maximum??"",...[0,1,2].map(i=>p.niveaus?.[i]?.score??"")
     ]);
   }
 

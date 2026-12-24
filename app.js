@@ -1,4 +1,6 @@
-import {VERSION, DEMO, CONTACT, codes, levels, status, questions, themes, analyse, cleanAnswers, labelOf, percent, example} from './model.js';
+import {VERSION, codes, questions, themes, analyse, cleanAnswers, labelOf, percent, example} from './model.js';
+import {method,layers,calculation} from './methodiek.js';
+import {assetflow,methodDetails,introduction,health,levelProfile,themeProfile,advice,management,development} from './rapport.js';
 import {icon} from './assets/icons.js';
 
 const $ = id=> document.getElementById(id);
@@ -6,7 +8,6 @@ const app=$('app'), dialog=$('dialog'), homeHTML=app.innerHTML;
 const key='bakermat-kompas-'+VERSION;
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(act,text,css='',symbol='',extra='')=>`<button type="button" class="${css}" data-act="${act}" ${extra}>${symbol?icon(symbol):''}${text}</button>`;
-const demo=(css='primary')=>`<a class="${css}" href="${DEMO}" target="_blank" rel="noopener noreferrer">${icon('CirclePlay')}Bekijk AssetFlow-demo</a>`;
 const closeButton=act=>button(act,icon('X'),'close plain','','aria-label="Sluiten"');
 const track=(n,color='')=>`<span class="track"><i class="${color}" style="width:${n}%"></i></span>`;
 const date=s=>new Date(s).toLocaleDateString('nl-NL',{year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Amsterdam'});
@@ -45,31 +46,33 @@ function home(){
   $('start').innerHTML=icon('ClipboardCheck')+(mine?'Hervat de scan':'Start de scan');
   $('example').insertAdjacentHTML('afterbegin',icon('FileText'));
   const r=analyse(mine?.answers);
-  $('guide').innerHTML=`<span>${icon('Layers')}9 thema’s</span><span>${icon('ListChecks')}${mine?r.done+' van ':''}135 vragen</span><span>${icon('FileDown')}Persoonlijk pdf-rapport</span>${button('help','Werkwijze en score','plain push','CircleHelp')}`;
+  $('guide').innerHTML=`<span>${icon('Layers')}9 thema’s</span><span>${icon('ListChecks')}${mine?r.done+' van ':''}135 vragen</span><a href="/voorbeeldrapport.pdf" target="_blank" rel="noopener noreferrer">${icon('FileDown')}Voorbeeldrapport (pdf)</a>${button('help','Werkwijze en score','plain push','CircleHelp')}`;
+  $('method').innerHTML=introduction();
+  $('asset-info').innerHTML=assetflow();
   $('themes').innerHTML=r.rows.map(t=>button('about:'+t.i,`<i>${icon(t.icon)}</i><span><b>${t.title}</b><small>${t.sub}${mine?' · '+t.done+'/15':''}</small></span>`,'tile')).join('');
   if(inFrame)$('guide').insertAdjacentHTML('beforeend',`<a class="small" target="_blank" rel="noopener noreferrer" href="/">Open op volledig scherm</a>`);
 }
 function help(){
-  modal('Zo werkt het VastgoedKompas',`<p>U beoordeelt de werkwijze van uw organisatie. Kies voor elke vraag de beschrijving die de huidige praktijk het beste weergeeft.</p>
-    <h3>Vragen beantwoorden</h3><p>Elk thema heeft 15 vragen. U kunt wisselen tussen thema’s, vragen overslaan en antwoorden wijzigen. Uw voortgang blijft in dit tabblad zolang de browser dat toestaat.</p>
-    <h3>Waar komt de score vandaan?</h3><p>A telt voor 100 punten, B voor 80, C voor 60, D voor 40 en E voor 20. Alle gewaardeerde antwoorden tellen even zwaar. De percentages zijn afgerond. De kwalificatie volgt uit het ongeronde gemiddelde.</p>
-    <div class="responses">${levels.map((text,i)=>`<div class="line splitline"><strong>${text}</strong><span>${i? 'Boven '+i*20+' t/m ':'Tot en met '}${(i+1)*20}%</span></div>`).join('')}</div>
-    <p>Open, onbekend en niet van toepassing blijven apart zichtbaar en tellen niet mee in het gemiddelde. Bij open of onbekende vragen ziet u een deelresultaat. Een score is een zelfbeoordeling. De scan toetst geen bouwkundige staat of wettelijke naleving.</p>
+  modal('Zo werkt de gezondheidsscore',`<p>${method.subject}</p>
+    <p>Beoordeel wat nu in de praktijk gebeurt. Bespreek de antwoorden met collega’s en gebruik een recent document als onderbouwing. Kies ‘Onbekend’ als informatie ontbreekt. Uw voortgang blijft in dit tabblad zolang de browser dat toestaat.</p>
+    ${layers.map(l=>`<p><b>${l.name} · ${l.field}</b><br>${l.question}</p>`).join('')}
+    ${methodDetails(active()?stats():null)}
     <h3>Uw gegevens</h3><p>Bij de start deelt u uw contactgegevens met Bakermat. U kunt uw antwoorden en score later zelf delen of bij de start kiezen voor eenmalige verzending van het ingevulde rapport. Een pdf-download wordt apart verwerkt, zonder opslag of e-mail. Het voorbeeld gebruikt fictieve gegevens. De AssetFlow-demo opent afzonderlijk en ontvangt geen antwoorden.</p>
     <p class="small">Vragenlijst ${VERSION} · De vraagteksten en een deel van de antwoordkeuzes zijn herzien. Vergelijk uitkomsten met een eerdere versie per vraag.</p>
-    <div class="actions">${button('close','Sluiten','primary')}${demo('soft')}</div>`);
+    <div class="actions">${button('close','Sluiten','primary')}${button('assetflow','Wat is AssetFlow?','soft')}</div>`);
 }
 function overview(i){
   const t=themes[i];
-  modal(t.title,`<p>${t.sub}. U beantwoordt 15 vragen over de huidige werkwijze.</p><h3>Houd bij de hand</h3><p>${esc(t.source)}.</p>
-    <details class="line"><summary>Bekijk de 15 vragen</summary><ol start="${i*15+1}">${questions.filter(q=>q.theme===t).map(q=>`<li>${esc(q.prompt)}</li>`).join('')}</ol></details>
+  modal(t.title,`<p>${t.sub}. U beantwoordt per niveau vijf vragen over strategie, planning en uitvoering.</p><h3>Houd bij de hand</h3><p>${esc(t.source)}.</p>
+    <details class="line"><summary>Bekijk de 15 vragen</summary><ol start="${i*15+1}">${questions.filter(q=>q.theme===t).map(q=>`<li>${q.i%5===0?'<strong>'+layers[q.layer].name+'</strong><br>':''}${esc(q.prompt)}</li>`).join('')}</ol></details>
     <div class="actions">${button('start:'+i,'Begin met dit thema','primary','ClipboardCheck')}${button('close','Terug')}</div>`);
 }
 function start(i){
   const idx=mine?mine.answers.findIndex((v,j)=>!v&&(i==null||Math.floor(j/15)===i)):-1;
   current=idx>=0?idx:(i||0)*15;
   if(mine){sample=false;go(idx<0&&i==null?'report':'scan');return}
-  modal('Start het VastgoedKompas',`<p>${i==null?'U start met organisatie en capaciteit.':'U start met '+themes[i].title+'.'} U kunt steeds naar een ander thema gaan.</p>
+  modal('Start het VastgoedKompas',`<p>${i==null?'U start met organisatie en capaciteit.':'U start met '+themes[i].title+'.'} Beoordeel hoe uw organisatie beleid, planning en uitvoering met elkaar verbindt. U kunt steeds van thema wisselen.</p>
+    <details class="method-box before-start"><summary>Hoe ontstaat uw gezondheidsscore?</summary><p>${method.subject}</p>${methodDetails()}</details>
     <form id="lead">
       <label class="field">Naam<input required autocomplete="name" name="naam" maxlength="96" placeholder="Uw naam" pattern=".*\\S.*"></label>
       <label class="field">Zakelijk e-mailadres<input required autocomplete="email" type="email" pattern=".+@.+[.].+" name="email" maxlength="180" placeholder="naam@organisatie.nl"></label>
@@ -127,7 +130,7 @@ function shell(r){
         ${nav('Rapport','report','FileText',page==='report')}
         ${nav('Startpagina','home','Building2')}
       </nav>
-      <div class="sidefoot">${demo('')}<span>Vragenlijst ${VERSION}</span></div>
+      <div class="sidefoot">${button('assetflow','Wat is AssetFlow?','','CirclePlay')}<span>Vragenlijst ${VERSION}</span></div>
     </aside>
     <main>
       <header class="top">
@@ -144,16 +147,13 @@ function shell(r){
 }
 const heading=(title,desc,btn='')=>`<div class="titlebar"><div><h1 tabindex="-1">${esc(title)}</h1>${desc?`<p>${esc(desc)}</p>`:''}</div>${btn}</div>`;
 const btnNext=(r)=>r.open?button('continue',r.done?'Ga verder':'Begin met de vragen','primary','ClipboardCheck'):button('report','Naar rapport','primary','FileText');
-const assetflow=()=>`<section class="card dark no-print"><div class="eyebrow">Van inventarisatie naar besluit</div><h2>Verder met AssetFlow</h2>
-  <p>Bekijk hoe u voor De Waterlinie onderhoud, energie en de toekomstige ruimtebehoefte afweegt. De demo gebruikt fictieve gegevens en opent in een nieuw tabblad. Uw scan blijft hier.</p>
-  <div class="actions">${demo('begin btn')}<a class="outline" href="${CONTACT}" target="_blank" rel="noopener noreferrer">Bespreek uw uitkomst</a></div></section>`;
 function switcher(t){
   return t.list.map(q=>button('q:'+q.i,q.i%15+1,(q.code==='?'?'warn':q.code==='-'?'grey':q.code?'soft':'')+(q.i===current?' selected':''),'',`aria-label="Vraag ${q.n} · ${q.value===null?q.text:'antwoord '+q.code}" ${q.i===current?'aria-current="step"':''}`)).join('');
 }
 function question(r){
   const q=r.items[current],t=r.rows[q.theme.i];
   const answer=(c,label,other=false)=>`<label class="answer ${other?'other':''}"><input type="radio" name="choice" value="${c}" ${q.code===c?'checked':''}>${other?'':'<b>'+c+'</b>'}<span>${esc(label)}</span></label>`;
-  return heading(t.title,'Thema '+(t.i+1)+' van 9 · '+t.sub,button('dashboard','Overzicht','soft','LayoutDashboard'))+`
+  return heading(t.title,'Thema '+(t.i+1)+' van 9 · '+layers[q.layer].name+' · '+layers[q.layer].field,button('dashboard','Overzicht','soft','LayoutDashboard'))+`
     <div class="split scan">
       <section class="card">
         <div class="splitline"><b class="overline">Vraag ${q.n} van 135</b><span class="small" id="counter" aria-live="polite">${r.done} ingevuld</span></div>
@@ -174,7 +174,7 @@ function question(r){
       </section>
       <div class="stack">
         <section class="card">
-          <h2>Dit thema</h2><p class="small" id="themeCount">${t.done} van 15 ingevuld</p>
+          <h2>Dit thema</h2><p class="small" id="themeCount">${t.done} van 15 ingevuld · ${layers[q.layer].name}, vraag ${q.i%5+1} van 5</p>
           <div id="switch" class="switch">${switcher(t)}</div>
           <div class="small">Groen is beoordeeld, geel is onbekend en grijs is niet van toepassing.</div>
           ${button('review:open','Bekijk open vragen','plain')}
@@ -188,16 +188,8 @@ function question(r){
 function metric(title,value,note,act,symbol){
   return button(act,`<span class="row">${icon(symbol)}${title}</span><strong>${value}</strong><small>${esc(note)}</small>`,'metric');
 }
-function profile(r){
-  return `<section class="card summary">
-    <div class="splitline"><h2>Profiel per thema</h2>${button('help','Score uitleggen','plain','CircleHelp')}</div>
-    <p>${esc(r.intro)}</p>
-    <div class="splitline topichead"><small>Kies een thema voor de vragen</small><small>Score · Aantal met score</small></div>
-    ${r.rows.map(t=>button('aboutScore:'+t.i,`<span>${t.title}</span>${track(t.mean??0,t.mean<=40?'weak':t.mean<=60?'middle':'')}<b>${percent(t.mean)}</b><small>${t.num}/15</small>`,'topic')).join('')}
-  </section>`;
-}
 function signal(q,full=false){
-  return `<div class="line"><div class="splitline"><span class="tag ${q.code==='?'||q.value<=40?'warn':'grey'}">${q.code==='?'?'Onbekend':q.value+' punten'}</span><small>Vraag ${q.n}</small></div>
+  return `<div class="line"><div class="splitline"><span class="tag ${q.code==='?'||q.value<=40?'warn':'grey'}">${q.code==='?'?'Onbekend':q.value+' punten'}</span><small>${layers[q.layer].name} · Vraag ${q.n}</small></div>
     <h3 style="margin-top:9px">${esc(full?q.prompt:q.theme.title)}</h3>
     ${full?`<p><b>Uw antwoord</b> · ${esc(q.text)}</p>`:''}
     <p>${esc(q.action)}</p>
@@ -206,37 +198,35 @@ function signal(q,full=false){
     <div class="splitline"><small>Voorstel · ${esc(q.owner)}</small>${button('q:'+q.i,'Bekijk vraag','plain')}</div></div>`;
 }
 function dashboard(r,report=false){
-  const s=active(),strong=r.rows.filter(t=>t.num===15&&t.mean>60).sort((a,b)=>b.mean-a.mean)[0];
-  const headingText=report?(sample?'Voorbeeldrapport':'Uw vastgoedrapport'):'Overzicht vastgoedsturing';
+  const s=active();
+  const headingText=report?(sample?'Voorbeeldrapport':'Gezondheidsrapport vastgoedorganisatie'):'Gezondheid van uw vastgoedorganisatie';
   const desc=[sample?'Fictief voorbeeld':'Zelfbeoordeling',s.contact.organisatie,date(s.date)].filter(Boolean).join(' · ');
   const more=report?`<div class="actions">${button('pdf','Download pdf','primary','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
   return `<div class="printinfo">Bakermat VastgoedKompas · ${VERSION}</div>`+heading(headingText,desc,more)+`
   <div class="stack">
     ${report?'<div id="pdfReady" class="note no-print" role="status" hidden></div>':''}
-    ${sample?'<div class="note no-print">Dit voorbeeld gebruikt fictieve gegevens van De Waterlinie. Probeer een ander antwoord en bekijk het effect. Uw eigen scan blijft apart.</div>':''}
+    ${sample?'<div class="note no-print">Dit is een fictieve scan. Wijzig een antwoord om het effect op de gezondheidsscore te zien. Uw eigen scan blijft apart.</div>':''}
     ${report&&!sample?`<div class="note no-print">${s.sent===s.revision?'Deze versie is gedeeld met Bakermat.':r.num?'Kies ‘Rapport delen’ om de antwoorden en het resultaat met Bakermat te delen. Uw notities en uitgangspunten blijven in dit tabblad.':'Kies minstens één inhoudelijk antwoord (A t/m E) om een rapport te maken.'}</div>`:''}
-    <div class="metrics">
-      ${metric(r.partial?'Deelscore':'Totaalscore',percent(r.mean),labelOf(r.mean),'help','ChartNoAxesColumn')}
+    ${health(r)}
+    ${management(r)}
+    ${levelProfile(r)}
+    ${themeProfile(r,report)}
+    ${r.verification.length?`<div class="note warn"><strong>Controleer het bewijs</strong><p>Een gemiddelde score zegt niets over de geldigheid van een keuring. Controleer deze antwoorden direct aan de hand van de documenten, los van de voorgestelde planning.</p>
+      <div class="actions">${r.verification.map(q=>button('q:'+q.i,({103:'Certificaten',111:'Energieverplichtingen',119:'Keuringsbewijs'})[q.n]+' · vraag '+q.n)).join('')}</div></div>`:''}
+    ${development(r)}
+    ${advice(r)}
+    <div class="metrics report-filters no-print">
       ${metric('Met score',r.num+' / 135',r.done+' keuzes gemaakt','review:rated','ClipboardCheck')}
       ${metric('Onbekend',r.unknown,'Nog na te vragen','review:unknown','CircleHelp')}
-      ${metric('Open vragen',r.open,r.excluded+' niet van toepassing','review:open','CircleDashed')}
+      ${metric('Open vragen',r.open,'Nog in te vullen','review:open','CircleDashed')}
+      ${metric('Niet van toepassing',r.excluded,'Buiten de berekening','review:na','ListChecks')}
     </div>
-    ${r.verification.length?`<div class="note warn"><strong>Controleer het bewijs</strong><p>Een gemiddelde score zegt niets over de geldigheid van een keuring. Vergelijk deze antwoorden met de bijbehorende documenten.</p>
-      <div class="actions">${r.verification.map(q=>button('q:'+q.i,({103:'Certificaten',111:'Energieverplichtingen',119:'Keuringsbewijs'})[q.n]+' · vraag '+q.n)).join('')}</div></div>`:''}
-    <div class="split">
-      <div class="stack">
-        ${profile(r)}
-        ${strong?`<div class="card"><h2>Sterkste volledig beoordeelde thema</h2><p><strong>${strong.title} · ${percent(strong.mean)}</strong></p><p>Bespreek welke werkwijze u op andere locaties kunt gebruiken. Controleer uw beeld aan de hand van een recent document.</p></div>`:''}
-      </div>
-      <section class="card"><h2>Eerst bespreken</h2><p class="small">${r.priorities.length?'Per thema één aandachtspunt, met bewijscontroles voorop.':'De volgende stap op basis van uw antwoorden.'}</p>
-        ${r.priorities.slice(0,3).map(q=>signal(q)).join('')||'<p>'+esc(r.next)+'</p>'}
-        <div class="actions line">${r.actions.length?button('plan','Bekijk verbeteragenda','soft','ListChecks'):r.open?btnNext(r):button('review:all','Bekijk antwoorden','soft')}</div>
-      </section>
-    </div>
+    <details class="card method-box no-print"><summary>Hoe is deze gezondheidsscore berekend?</summary>${methodDetails(r)}</details>
     <section class="card"><div class="splitline"><h2>Uw uitgangspunten</h2>${button('context','Bekijk en bewerk','plain','PenLine')}</div>
       <p class="wraptext">${esc(s.context.goal||'Noteer de organisatiedoelen, de behoefte aan ruimte en de huidige kosten en uren voor een gesprek over uw huisvestingsplan.')}</p>
       ${s.context.need?`<p class="wraptext"><b>Huisvestingsvraag</b> · ${esc(s.context.need)}</p>`:''}
       ${s.context.choice?`<p class="wraptext"><b>Te vergelijken</b> · ${esc(s.context.choice)}</p>`:''}
+      <div class="actions line no-print">${r.actions.length?button('plan','Bekijk alle verbeteracties','soft','ListChecks'):r.open?btnNext(r):button('review:all','Bekijk antwoorden','soft')}</div>
     </section>
     ${assetflow()}
     <div class="actions no-print">
@@ -253,13 +243,13 @@ function review(r){
   return heading('Antwoorden','Bekijk uw keuzes of ga direct naar een open vraag.',btnNext(r))+`<section class="card"><div class="review">
     ${Object.entries(filters).map(([id,[label,test]])=>button('review:'+id,label+' · '+r.items.filter(test).length,id===filter?'selected':'','',`aria-pressed="${filter===id}"`)).join('')}
     </div>
-    ${list.map(q=>`<div class="line"><div class="splitline"><span class="overline">${esc(q.theme.title)} · Vraag ${q.n}</span>${button('q:'+q.i,q.code?'Wijzig':'Invullen','plain')}</div>
+    ${list.map(q=>`<div class="line"><div class="splitline"><span class="overline">${esc(q.theme.title)} · ${layers[q.layer].name} · Vraag ${q.n}</span>${button('q:'+q.i,q.code?'Wijzig':'Invullen','plain')}</div>
       <h3>${esc(q.prompt)}</h3><p>${q.value===null?'':q.code+' · '}${esc(q.text)}</p></div>`).join('')||'<p>Er zijn geen vragen met deze status.</p>'}
     </section>`;
 }
 function plan(r){
   return heading('Verbeteragenda','Bespreek deze voorstellen met de verantwoordelijke collega’s.',button('csv','Download actielijst','primary','Download',r.actions.length?'':'disabled'))+`
-    <div class="stack"><div class="note">We tonen eerst aandachtspunten rond bewijs, daarna antwoorden van 60 punten of lager en onbekende antwoorden. Bepaal met uw team het werkelijke risico en de volgorde.</div>
+    <div class="stack"><div class="note">We tonen één verbeterpunt per thema, te beginnen met de laagste themascores. Controleer ontbrekend bewijs direct. Bespreek de prioriteiten met uw team.</div>
     <section class="card action-list"><h2>Per thema uitgelicht</h2>${r.priorities.map(q=>signal(q,true)).join('')||'<p>'+esc(r.next)+'</p>'}</section>
     ${r.actions.length>r.priorities.length?`<details class="card"><summary>Overige aandachtspunten (${r.actions.length-r.priorities.length})</summary>${r.actions.filter(q=>!r.priorities.includes(q)).map(q=>signal(q,true)).join('')}</details>`:''}
     ${assetflow()}</div>`;
@@ -426,6 +416,14 @@ function handle(act,el){
     case 'home':return go('home');
     case 'close':return dialog.close();
     case 'help':return help();
+    case 'assetflow':return modal('AssetFlow',assetflow(true));
+    case 'expand':{
+      const rows=Array.from(app.querySelectorAll('.theme-row'));
+      const open=rows.some(row=>!row.open);
+      rows.forEach(row=>row.open=open);
+      el.textContent=open?'Alle analyses sluiten':'Alle analyses openen';
+      return;
+    }
     case 'about':return overview(i);
     case 'start':dialog.close();return start(i);
     case 'example':sample=true;fixture=example();current=0;return go('report');
@@ -438,11 +436,12 @@ function handle(act,el){
     case 'review':filter=arg;return go('review');
     case 'aboutScore':{
       const t=stats().rows[i];
-      modal(t.title,`<p><b>${percent(t.mean)} · ${labelOf(t.mean)}</b></p><p>${t.num} met score, ${t.unknown} onbekend, ${t.excluded} niet van toepassing en ${t.open} open.</p>
-        <div class="responses">${t.list.map(q=>button('q:'+q.i,`<small>Vraag ${q.n} · ${q.value===null?q.text:q.code+' · '+q.value+' punten'}</small>${esc(q.prompt)}`,'searchhit')).join('')}</div>`);return;
+      modal(t.title,`<p><b>${calculation(t)} · ${labelOf(t.mean)}</b></p><p>${t.num} met score, ${t.unknown} onbekend, ${t.excluded} niet van toepassing en ${t.open} open.</p>
+        <div class="responses">${t.layers.map((l,i)=>`<h3>${l.name} · ${percent(l.mean)}</h3><p class="small">${l.num} van 5 beoordeeld · ${calculation(l)}</p>
+          ${t.list.filter(q=>q.layer===i).map(q=>button('q:'+q.i,`<small>Vraag ${q.n} · ${q.value===null?q.text:q.code+' · '+q.value+' punten'}</small>${esc(q.prompt)}`,'searchhit')).join('')}`).join('')}</div>`);return;
     }
     case 'search':modal('Zoek een vraag','<input type="search" id="search" aria-label="Zoek op nummer, thema of woord" placeholder="Vraagnummer, thema of zoekwoord"><div class="responses" id="hits"></div>');$('search').focus();return searchResults('');
-    case 'csv':return csv([['Versie','Vraag','Thema','Vraagtekst','Uw antwoord','Te controleren','Voorgestelde actie','Voorgestelde rol','Opvolging','Streefdatum'],...stats().actions.map(q=>[VERSION,q.n,q.theme.title,q.prompt,q.text,q.source,q.action,q.owner,'',''])],'verbeteragenda');
+    case 'csv':return csv([['Versie','Vraag','Thema','Niveau','Vraagtekst','Uw antwoord','Te controleren','Voorgestelde actie','Voorgestelde rol','Opvolging','Streefdatum'],...stats().actions.map(q=>[VERSION,q.n,q.theme.title,layers[q.layer].name,q.prompt,q.text,q.source,q.action,q.owner,'',''])],'verbeteragenda');
     case 'reset':return modal('Uw scan wissen?',`<p>Dit verwijdert uw antwoorden en notities uit dit tabblad. Gegevens die u al heeft gedeeld met Bakermat blijven daar bewaard.</p><div class="actions">${button('close','Annuleren')}${button('erase','Wis deze scan','primary')}</div>`);
     case 'erase':if(!sample){mine=null;try{sessionStorage.removeItem(key)}catch{}go('home')}return;
     case 'send':return askSend();

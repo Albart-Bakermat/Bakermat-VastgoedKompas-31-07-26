@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
-import {VERSION,DEMO,analyse,questions,themes,codes,cleanAnswers,band,example,payload} from '../model.js';
+import {VERSION,DEMO,CONTACT,analyse,questions,themes,codes,cleanAnswers,band,example,payload} from '../model.js';
+import {assetflow,health,themeProfile,methodDetails,development,advice} from '../rapport.js';
+import {lightOf,calculation,scoreStatus} from '../methodiek.js';
 import {readScan} from '../api/_scan.js';
 import rapport from '../api/rapport.js';
 import lead from '../api/lead.js';
@@ -31,7 +33,12 @@ test('Alle scorebanden behouden de schaal van het oorspronkelijke Kompas',()=>{
     assert.equal(r.mean,100-20*i);assert.equal(r.done,135);assert.equal(r.partial,false);
     assert.ok(r.rows.every(t=>t.mean===r.mean));assert.equal(band(r.mean),4-i);
   }
-  assert.equal(band(60.01),3);
+  assert.equal(band(60.01),2);
+  for(const [i,n] of [20,40,60,80].entries()){
+    assert.equal(band(n+0.49),i);
+    assert.equal(band(n+0.5),i+1);
+  }
+  assert.deepEqual([0,21,41,61,81].map(lightOf),['Rood','Oranje','Geel','Lichtgroen','Groen']);
 });
 test('Weging per vraag. Open, onbekend en niet van toepassing zijn verschillende uitkomsten',()=>{
   const answers=cleanAnswers(['A','?','-','B']);answers[16]='E';
@@ -60,17 +67,23 @@ test('Pdf van deelresultaat, inclusief bijzonder teken, zonder opslag of e-mail'
   await rapport({method:'POST',body:{...scan,naam:'Test Zoë ė',keuzes:cleanAnswers(['B'])}},res);
   assert.equal(res.code,200);assert.equal(res.headers['Content-Type'],'application/pdf');
   assert.match(res.headers['Cache-Control'],/no-store/);
-  const pdf=await PDFDocument.load(res.data);assert.equal(pdf.getPageCount(),3);
+  const pdf=await PDFDocument.load(res.data);assert.equal(pdf.getPageCount(),9);
   const invalid=response();await rapport({method:'POST',body:{...scan,keuzes:[]}},invalid);assert.equal(invalid.code,400);
 });
 test('Voorbeeld en vaste verwijzingen gebruiken de openbare demo zonder parameters',async()=>{
   const index=await readFile(new URL('../index.html',import.meta.url),'utf8');
-  assert.equal(index.split(DEMO+'"').length-1,2);
+  assert.ok(index.includes('Wat is AssetFlow?'));
+  assert.ok(!index.includes('Waterlinie')&&!index.includes(DEMO));
+  const block=assetflow();
+  assert.equal(block.split(DEMO+'"').length-1,1);
+  assert.ok(block.indexOf('AssetFlow brengt gegevens')<block.indexOf(DEMO));
+  assert.ok(!block.includes('Waterlinie'));
+  assert.ok(advice(analyse(sample.answers)).includes(CONTACT));
   assert.equal(new URL(DEMO).search,'');
   const doc=await PDFDocument.load(await readFile(new URL('../voorbeeldrapport.pdf',import.meta.url)));
-  assert.equal(doc.getPageCount(),11);assert.ok(doc.getTitle().includes('Voorbeeld'));
+  assert.equal(doc.getPageCount(),17);assert.ok(doc.getTitle().includes('Voorbeeld'));
   const all=doc.context.enumerateIndirectObjects().map(([,v])=>v.toString()).join(' ');
-  assert.ok(all.includes(DEMO));
+  assert.ok(all.includes(DEMO)&&all.includes(CONTACT));
 });
 test('Volledige verwerking met nagebootste e-mail en database. Geen externe verbinding',async t=>{
   const saved={...process.env};
@@ -90,6 +103,8 @@ test('Volledige verwerking met nagebootste e-mail en database. Geen externe verb
   assert.equal(a.code,200);assert.equal(b.code,200);assert.equal(b.data.pdfAttached,true);
   assert.equal(stored.length,2);assert.equal(sent.length,3);assert.ok(sent[2].html.includes(DEMO));
   assert.equal(stored[1].payload.score,75);assert.equal(stored[1].payload.notes,undefined);
+  assert.deepEqual(stored[1].payload.niveaus.map(x=>x.score),[74,76,76]);
+  assert.ok(sent[2].html.includes(CONTACT)&&sent[2].html.includes('Lichtgroen'));
   assert.ok(!JSON.stringify(sent).includes('afgeschermd'));
   assert.ok(sent[1].html.includes('Test &amp; Co'));
   const bad=response();await result({method:'POST',body:{...scan,voorbeeld:true}},bad);
@@ -103,3 +118,71 @@ test('Volledige verwerking met nagebootste e-mail en database. Geen externe verb
   }
 });
 
+
+test('Negen thema’s, per sturingsniveau vijf vragen en 500 punten per thema',()=>{
+  const r=analyse(questions.map(q=>['A','C','E'][q.layer]));
+  assert.equal(r.possible,13500);
+  assert.equal(r.earned,8100);
+  assert.equal(r.mean,60);
+  assert.equal(r.layers.length,3);
+  assert.deepEqual(r.layers.map(v=>v.mean),[100,60,20]);
+  assert.ok(r.layers.every(v=>v.num===45&&v.possible===4500));
+  for(const t of r.rows){
+    assert.equal(t.possible,1500);
+    assert.deepEqual(t.layers.map(v=>v.earned),[500,300,100]);
+    assert.ok(t.layers.every(v=>v.num===5&&v.possible===500));
+    assert.deepEqual(t.list.map(q=>q.layer),[0,0,0,0,0,1,1,1,1,1,2,2,2,2,2]);
+  }
+  assert.equal(new Set(questions.map(q=>q.action)).size,135);
+  assert.ok(questions.every(q=>q.action!==q.theme.action));
+});
+test('Hetzelfde organisatietotaal kan om ander advies vragen',()=>{
+  const a=analyse(questions.map(q=>['A','C','E'][q.layer]));
+  const b=analyse(questions.map(q=>['E','C','A'][q.layer]));
+  assert.equal(a.mean,b.mean);
+  assert.notEqual(a.balance,b.balance);
+  assert.notEqual(a.rows[0].reading.improve,b.rows[0].reading.improve);
+  assert.notEqual(a.advice,b.advice);
+  const c=analyse(questions.map(q=>q.n===127?'E':q.n===95?'D':'A'));
+  assert.equal(c.development[0].question,127);
+  assert.equal(c.development[1].question,95);
+  assert.match(c.development[0].action,/meetbron/);
+  assert.equal(c.development[0].owner,'Contractmanager');
+  assert.match(c.development[0].when,/30 dagen/);
+  assert.equal(analyse(Array(135).fill('A')).development.length,0);
+});
+test('Geen score bij lege of uitgesloten groepen, geen veronderstelde sterke of zwakke punten',()=>{
+  for(const code of ['-','','?']){
+    const r=analyse(Array(135).fill(code));
+    assert.equal(r.mean,null);
+    assert.ok(r.layers.every(l=>l.mean===null));
+    assert.ok(r.rows.every(t=>t.layers.every(l=>l.possible===0)));
+    assert.equal(scoreStatus(r),'Geen score');
+    assert.doesNotMatch(health(r),/Stoplicht · (Rood|Groen)/);
+    assert.ok(!themeProfile(r,true).includes('NaN'));
+  }
+  const r=analyse(['A','-','?','B']);
+  assert.equal(r.possible,200);assert.equal(r.earned,180);
+  assert.equal(r.mean,90);assert.equal(r.partial,true);
+  assert.match(r.meaning,/ontbrekende onderdelen/);
+  assert.ok(!r.layers[1].num&&r.layers[1].mean===null);
+});
+test('Voorbeeld toont dezelfde berekening, stoplichtkleur en advies als de rapportage',()=>{
+  const r=analyse(sample.answers),d=payload(sample);
+  assert.equal(calculation(r),'9.900 ÷ 13.200 × 100% = 75%');
+  assert.equal(d.berekening,calculation(r));
+  assert.equal(d.stoplicht,'Lichtgroen');
+  assert.deepEqual(d.niveaus.map(v=>v.aantal),[44,45,43]);
+  assert.match(d.analyse.duiding,/16 procentpunt/);
+  assert.ok(health(r).includes(d.berekening));
+  assert.ok(methodDetails(r).includes('13.500'));
+  assert.equal(d.themas.length,9);
+  assert.equal((themeProfile(r,true).match(/Wat gaat goed/g)||[]).length,9);
+  assert.equal((themeProfile(r,true).match(/Wat kan beter/g)||[]).length,9);
+  assert.equal(r.development.length,3);
+  for(const item of r.development){
+    assert.ok(development(r).includes(item.action));
+    assert.ok(item.output&&item.when&&item.why);
+  }
+  assert.equal(d.analyse.vervolgstap,r.advice);
+});

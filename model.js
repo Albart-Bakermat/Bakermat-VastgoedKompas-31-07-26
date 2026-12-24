@@ -1,10 +1,14 @@
 import { vragen, themaNamen } from './vragen.js';
+import {steps} from './acties.js';
+import {layers,scale,lightOf,band,percent,labelOf,stats,splitLayers,assess,balance,themeReading,organizationReading,develop,nextStep,calculation,scoreStatus,method} from './methodiek.js';
+export {band,percent,labelOf};
 
 export const VERSION = '2026.12';
 export const DEMO = 'https://assetflow-demo.bakermat-vas-0801.chatgpt.site';
 export const CONTACT = 'https://www.bakermatvm.nl/contact';
 export const codes = ['A','B','C','D','E'];
-export const levels = ['Basis ontbreekt','Verbetering nodig','In ontwikkeling','Basis op orde','Sterk ingericht'];
+export const assetIntro='AssetFlow brengt gegevens over onderhoud, energieverbruik, kosten en huisvesting uit uw bestaande systemen samen. Zo kunnen bestuur, financiën en beheer dezelfde informatie gebruiken bij investeringsbesluiten.';
+export const assetUse='Vergelijk bijvoorbeeld welke maatregelen u kunt combineren, wat uitstel betekent voor de planning en hoe de kosten zich verhouden tot uw jaarbudget. U ziet welke gegevens nog ontbreken en houdt zelf de regie over het besluit.';
 export const status = { '?':'Onbekend', '-':'Niet van toepassing', '':'Open' };
 export const themes = [
   ['UsersRound','Organisatie & capaciteit','Rollen, kennis en bezetting','Teamleider vastgoed','Een actueel teamplan met taken, capaciteit en vervanging','Organisatiedoelen en bezetting','Controleer de taakverdeling met het team. Benoem per taak een verantwoordelijke en vervanger.'],
@@ -43,13 +47,10 @@ const checks = {
 };
 export const questions = vragen.map(([prompt,...options],i)=>{
   const theme = themes[Math.floor(i/15)], [action,source,owner] = checks[i+1] || [];
-  return {i,n:i+1,prompt,options,theme,source:source||theme.source,owner:owner||theme.owner,action:action||theme.action};
+  return {i,n:i+1,prompt,options,theme,layer:Math.floor((i%15)/5),source:source||theme.source,owner:owner||theme.owner,action:action||steps[i]||theme.action};
 });
 export const valueOf = code => codes.includes(code) ? 100-20*codes.indexOf(code) : null;
 export const answerText = (q,c) => q.options[codes.indexOf(c)] || status[c] || 'Open';
-export const band = s => s==null ? -1 : Math.max(0,Math.ceil(s/20)-1);
-export const percent = s => s==null ? '—' : Math.round(s)+'%';
-export const labelOf = s => levels[band(s)] || 'Nog geen score';
 export const cleanAnswers = arr => questions.map(({i})=>{
   const c = Array.isArray(arr) ? arr[i] : '';
   return codes.includes(c)||c==='?'||c==='-' ? c : '';
@@ -60,46 +61,45 @@ export function analyse(input){
     const code=answers[q.i], value=valueOf(code);
     return {...q,code,value,text:answerText(q,code)};
   });
-  function stats(list){
-    const counted=list.filter(q=>q.value!==null), unknown=list.filter(q=>q.code==='?').length;
-    const excluded=list.filter(q=>q.code==='-').length, done=counted.length+unknown+excluded;
-    const mean=counted.length ? counted.reduce((s,q)=>s+q.value,0)/counted.length : null;
-    return {mean,unknown,excluded,done,num:counted.length,open:list.length-done,total:list.length};
-  }
-  const total=stats(items);
+  const total={...stats(items),layers:splitLayers(items)};
   const rows=themes.map(t=>{
     const list=items.filter(q=>q.theme===t);
-    return {...t,...stats(list),list};
+    return {...t,...stats(list),layers:splitLayers(list),list};
   });
   const uncertain=items.filter(q=>q.code==='?');
   const gaps=items.filter(q=>q.value!==null&&q.value<=60).sort((a,b)=>a.value-b.value||a.n-b.n);
   const verification=items.filter(q=>[103,111,119].includes(q.n)&&(q.code==='?'||(q.value!==null&&q.value<100))).sort((a,b)=>Number(b.code==='?')-Number(a.code==='?'));
-  const priorities=[];
-  // Show explicit evidence checks first, then the lowest score of each remaining theme.
-  for(const q of [...verification,...gaps,...uncertain]){
-    if(!priorities.some(p=>p.theme.i===q.theme.i)) priorities.push(q);
-  }
-  const actions=[...new Set([...verification,...gaps,...uncertain])];
+  // Evidence checks are distinct from the ranking of organisational improvements.
+  const priorities=rows.map(t=>[...gaps,...uncertain,...verification].find(q=>q.theme.i===t.i)).filter(Boolean)
+    .sort((a,b)=>Number(a.value===null||a.value>60)-Number(b.value===null||b.value>60)
+      ||(rows[a.theme.i].mean??101)-(rows[b.theme.i].mean??101)||a.n-b.n);
+  const actions=[...new Set([...priorities,...verification,...gaps,...uncertain])];
   const partial=total.open>0 || total.unknown>0;
-  const intro=total.num ? 'Uw indicatieve score is '+percent(total.mean)+' op basis van '+total.num+' van de '+items.length+' vragen. '+total.unknown+' onbekend, '+total.excluded+' niet van toepassing en '+total.open+' open.' : 'Er zijn nog geen inhoudelijke antwoorden om een score te berekenen.';
+  const grade=scale[band(total.mean)];
+  const intro=total.num ? 'Gezondheidsscore van uw vastgoedorganisatie · '+percent(total.mean)+' ('+grade.level.toLowerCase()+'). '+total.num+' van '+items.length+' vragen beoordeeld, '+total.unknown+' onbekend, '+total.excluded+' niet van toepassing en '+total.open+' open.' : 'Er zijn nog geen inhoudelijke antwoorden om een score te berekenen.';
+  for(const row of rows)row.reading=themeReading(row,priorities.find(q=>q.theme.i===row.i));
   const first=priorities[0];
   const next=first ? 'Vraag '+first.n+' · '+first.owner+'. '+first.action : total.open ? 'Vul de open vragen in om het beeld aan te vullen.' : 'Toets de antwoorden met de betrokken teams aan recente bronstukken en plan een herbeoordeling.';
-  return {...total,partial,items,rows,uncertain,gaps,verification,actions,priorities,intro,next};
+  const r={...total,grade,partial,items,rows,uncertain,gaps,verification,actions,priorities,intro,next};
+  return {...r,meaning:assess(r),balance:balance(r),insight:organizationReading(r),development:develop(r),advice:nextStep(r)};
 }
+const scoreData=s=>({score:s.mean===null?null:Math.round(s.mean),aantal:s.num,punten:s.earned,maximum:s.possible,niveau:labelOf(s.mean)});
+const layerData=s=>s.layers.map(v=>({naam:v.name,...scoreData(v)}));
 export function payload(scan){
   const r=analyse(scan.answers);
   if(!r.num) throw new Error('Kies minstens één inhoudelijk antwoord (A t/m E).');
-  const title=(r.partial?'Deelresultaat · ':'')+labelOf(r.mean);
+  const title=scoreStatus(r)+' · '+labelOf(r.mean);
   return {
     naam:scan.contact.naam, email:scan.contact.email, organisatie:scan.contact.organisatie,
     versie:VERSION, datum:scan.date, score:Math.round(r.mean), gezondheidsniveau:title,
-    stoplicht:labelOf(r.mean), ingevuld:r.num,totaalVragen:questions.length,
+    stoplicht:lightOf(r.mean), kwalificatie:r.grade.label, ingevuld:r.num,totaalVragen:questions.length,
+    punten:r.earned,maximum:r.possible,niveaus:layerData(r),berekening:calculation(r),
     onbekend:r.unknown,nvt:r.excluded,open:r.open,
-    analyse:{samenvatting:r.intro,duiding:'De score is het gemiddelde van de gewaardeerde antwoorden. De uitkomst is een zelfbeoordeling. Controle van bronnen en bewijs blijft nodig.',
+    analyse:{samenvatting:r.intro,duiding:[r.meaning,r.insight.good,r.insight.improve,r.balance,r.insight.link].join(' '),methodiek:method.scope,
       risico:r.verification.length?'Controleer de onderbouwing bij '+r.verification.map(q=>'vraag '+q.n).join(', ')+'. De scan geeft geen oordeel over naleving.':r.unknown?'Vraag de ontbrekende informatie op voordat u conclusies trekt.':'Toets de uitkomst aan actuele documenten en de praktijk op locatie.',
-      advies:r.priorities.slice(0,3).map(q=>'Vraag '+q.n+' · '+q.owner+'. '+q.action).join(' ')||r.next,vervolgstap:r.next},
-    themas:r.rows.filter(t=>t.num>0).map(t=>({thema:t.name,score:Math.round(t.mean),aantal:t.num})),
-    antwoorden:r.items.map(q=>({nummer:q.n,thema:q.theme.name,vraag:q.prompt,score:q.value,antwoord:q.value===null?q.text:q.code+' - '+q.text}))
+      advies:r.development.map(d=>d.when+' · '+d.owner+'. '+d.action).join(' ')||r.next,vervolgstap:r.advice},
+    themas:r.rows.filter(t=>t.num>0).map(t=>({thema:t.name,...scoreData(t),niveaus:layerData(t),analyse:t.reading})),
+    antwoorden:r.items.map(q=>({nummer:q.n,thema:q.theme.name,niveau:layers[q.layer].name,vraag:q.prompt,score:q.value,antwoord:q.value===null?q.text:q.code+' - '+q.text}))
   };
 }
 export function example(){

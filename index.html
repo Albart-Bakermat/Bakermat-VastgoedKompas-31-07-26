@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VastgoedKompas® | Bakermat Vastgoedmanagement</title>
-  <meta name="description" content="Beoordeel uw vastgoedorganisatie op negen thema’s. Bekijk uw themascores en maak een verbeteragenda voor beleid, onderhoud, budget en huisvesting.">
+  <meta name="description" content="Ontdek de gezondheidsscore van uw vastgoedorganisatie. Vergelijk strategie, planning en uitvoering op negen thema’s en krijg per thema een concreet advies.">
   <meta name="theme-color" content="#102944">
   <link rel="icon" href="/assets/bakermat-beeldmerk.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/stijl.css">
@@ -20,28 +20,28 @@
           <img class="logo" src="/assets/bakermat-logo-donker.svg" alt="Bakermat Vastgoedmanagement" width="242" height="69">
           <nav aria-label="Informatie">
             <button type="button" class="trans" data-act="help">Zo werkt het</button>
-            <a class="outline" href="https://assetflow-demo.bakermat-vas-0801.chatgpt.site" rel="noopener noreferrer" target="_blank">Bekijk AssetFlow-demo</a>
+            <button type="button" class="outline" data-act="assetflow">Wat is AssetFlow?</button>
           </nav>
         </header>
         <div class="splash">
           <div class="pitch">
             <div class="eyebrow">Strategische vastgoedscan</div>
             <h1>Vastgoed<span>Kompas</span><sup>®</sup></h1>
-            <h2>Hoe goed stuurt u op vastgoed?</h2>
-            <p>Breng in kaart hoe uw organisatie onderhoud plant, investeringen afweegt en inspeelt op de toekomstige ruimtebehoefte. Ontdek per thema welke acties voorrang verdienen.</p>
+            <h2>Hoe gezond is uw vastgoedorganisatie?</h2>
+            <p>Ontdek hoe goed uw beleid, planning en dagelijks beheer op elkaar aansluiten. U krijgt een gezondheidsscore, een analyse van negen thema’s en een eerste stap om uw organisatie te versterken.</p>
             <div class="actions">
               <button type="button" class="begin" data-act="start" id="start">Start de scan</button>
               <button type="button" class="outline" data-act="example" id="example">Bekijk voorbeeldrapport</button>
             </div>
           </div>
           <div class="campus">
-            <img src="/assets/campus.svg" width="595" height="370" alt="Illustratie van de fictieve zorglocatie De Waterlinie uit de AssetFlow-demo">
-            <span>De Waterlinie</span>
+            <img src="/assets/campus.svg" width="595" height="370" alt="Illustratie van een gebouwencomplex met verschillende functies">
           </div>
         </div>
       </section>
       <noscript>Schakel JavaScript in om de scan te gebruiken.</noscript>
       <div id="guide" class="guide"></div>
+      <section id="method" class="start-method" aria-label="Methodiek"></section>
       <section class="themes">
         <div class="sectionhead">
           <div><h2>De negen thema’s van het VastgoedKompas</h2>
@@ -49,16 +49,7 @@
         </div>
         <div id="themes" class="tiles"></div>
       </section>
-      <section class="example-strip">
-        <div><div class="eyebrow">Praktijkvoorbeeld · De Waterlinie</div>
-          <h2>De lift staat in het onderhoudsplan. Is de keuring ook aantoonbaar?</h2>
-          <p>Bekijk hoe een ontbrekend antwoord zichtbaar blijft naast een goede totaalscore. In de AssetFlow-demo kunt u vervolgens het onderhoudsplan en het keuringsbewijs naast elkaar bekijken.</p>
-        </div>
-        <div class="actions">
-          <a class="soft" href="/voorbeeldrapport.pdf" target="_blank" rel="noopener noreferrer">Open voorbeeldrapport (pdf)</a>
-          <a class="primary" href="https://assetflow-demo.bakermat-vas-0801.chatgpt.site" target="_blank" rel="noopener noreferrer">Bekijk AssetFlow-demo</a>
-        </div>
-      </section>
+      <div id="asset-info"></div>
       <footer class="foot">
         <span>Bakermat Vastgoedmanagement · Beek en Donk</span>
         <div class="actions"><a href="mailto:info@bakermatvm.nl">info@bakermatvm.nl</a><a href="tel:+31643013327">06 43 01 33 27</a><a href="https://www.bakermatvm.nl/contact" target="_blank" rel="noopener noreferrer">Kennismaken</a><a href="/admin">Beheer</a></div>

@@ -2,7 +2,7 @@
 
 [Open via Bakermat](https://www.bakermatvm.nl/bakermat-vastgoed-kompas) · [Open op volledig scherm](https://bakermat-vastgoed-kompas-pro.vercel.app/) · [Voorbeeldrapport](voorbeeldrapport.pdf) · [AssetFlow-demo](https://assetflow-demo.bakermat-vas-0801.chatgpt.site)
 
-Met 135 vragen over negen thema’s brengt een organisatie haar vastgoedsturing in kaart. Het rapport laat per thema zien welke antwoorden zijn meegewogen, waar informatie ontbreekt en welke acties het team kan bespreken.
+Het VastgoedKompas geeft een indicatieve gezondheidsscore voor de vastgoedorganisatie. De bezoeker beoordeelt de samenhang tussen strategisch portfoliomanagement, tactisch assetmanagement en operationeel propertymanagement. De technische staat van afzonderlijke gebouwen en naleving vragen eigen onderzoek.
 
 ## Wat is vernieuwd
 
@@ -15,9 +15,21 @@ Met 135 vragen over negen thema’s brengt een organisatie haar vastgoedsturing 
 
 ## Score en onderbouwing
 
-A, B, C, D en E zijn respectievelijk 100, 80, 60, 40 en 20 punten. Het gemiddelde telt elk gewaardeerd antwoord één keer. De grenzen liggen op 20, 40, 60 en 80 punten. De score wordt afgerond na bepaling van de kwalificatie. Open, onbekend en niet van toepassing zijn afzonderlijke statussen zonder punten. Een lege selectie krijgt geen score. Een open of onbekend antwoord geeft een deelresultaat.
+Per thema zijn de eerste vijf vragen strategisch, de volgende vijf tactisch en de laatste vijf operationeel. Dat geeft 500 punten per onderdeel, 1.500 per thema en 4.500 per niveau over de negen thema’s. De volledige scan omvat 135 vragen en maximaal 13.500 punten.
 
-De verbeteragenda toont eerst expliciete onzekerheden rond keuringen en bewijs en daarna de laagste scores en overige onbekende antwoorden. Dit is een hulpmiddel voor een gesprek. De scan stelt geen technische conditie of wettelijke naleving vast. Bij vergelijking met de voorgaande versie verdienen de herziene vraagteksten en antwoordopties aandacht.
+De score is de som van de punten gedeeld door het maximum voor de beoordeelde vragen, maal 100%. A, B, C, D en E leveren 100, 80, 60, 40 en 20 punten op. Open, onbekend en niet van toepassing blijven buiten teller en noemer. Een lege selectie krijgt geen score. Open of onbekend geeft een voorlopige uitkomst. Een groep zonder A–E krijgt geen stoplicht. Elk antwoord telt één keer. De kwalificatie volgt het afgeronde percentage zodat score en stoplicht met elkaar overeenkomen. Eerdere opgeslagen inzendingen blijven ongewijzigd.
+
+| Gezondheidsscore | Stoplicht | Niveau | Kwalificatie |
+| --- | --- | --- | --- |
+| 0–20% | Rood | Zeer onvoldoende | Crisis / ongezond |
+| 21–40% | Oranje | Onvoldoende | Verbetertraject noodzakelijk |
+| 41–60% | Geel | Matig | Ontwikkelpotentieel |
+| 61–80% | Lichtgroen | Voldoende | Basis op orde, uitbouwen |
+| 81–100% | Groen | Goed | Volwassen en gezonde organisatie |
+
+De analyse geeft een sterk antwoord en het belangrijkste aandachtspunt per thema, waar die uit de scan blijken. De vergelijking in de samenvatting gebruikt thema’s met 15 scores. De ontwikkelprioriteiten beginnen met de laagste themascores waarbij een antwoord 60 punten of minder oplevert. Daarna volgen ontbrekende informatie en bewijscontroles. De eerste drie voorstellen vermelden een rol, een termijn en een controleerbaar resultaat. Controleer bewijs voor keuringen en verplichtingen direct. Het contactformulier en de AssetFlow-demo openen zonder overdracht van gegevens.
+
+Het voorbeeldrapport bevat acht pagina’s analyse, methodiek, prioriteiten en vervolgadvies, gevolgd door de antwoorden per thema. In het voorbeeld tellen 132 vragen mee. De berekening is 9.900 ÷ 13.200 × 100% = 75%. Toets het eigen resultaat in gesprekken, met de brondocumenten en door op locatie te kijken hoe men werkt.
 
 ## Gegevens en beheer
 
@@ -37,7 +49,7 @@ npm test
 npm run dev
 ```
 
-Pas de vragen aan in `vragen.js` en de themakoppeling en scoreregels in `model.js`. Wijzig bij inhoudelijke aanpassingen de versie, genereer het vaste voorbeeld met `npm run voorbeeld` en draai de tests opnieuw. De tests gebruiken fictieve gegevens en nagebootste diensten. Gebruik geen echte inzending om een productiepublicatie te controleren.
+De vraagvolgorde staat in `vragen.js`. De koppelingen en broncontroles staan in `model.js`, de vraaggerichte acties in `acties.js` en het gedeelde rekenmodel in `methodiek.js`. De weergave voor het web staat in `rapport.js` en die voor de pdf in `api/_pdf.js`. Wijzig bij aanpassingen aan de vragenlijst de versie, genereer het vaste voorbeeld met `npm run voorbeeld` en draai de tests opnieuw. De tests gebruiken fictieve gegevens en nagebootste diensten.
 
 De bestaande pagina van Bakermat laadt de productie-URL van Vercel in een iframe. Houd deze URL in stand. Controleer na publicatie het menu **Bakermat Vastgoed Kompas**, het voorbeeldrapport, een gewijzigde keuze en de openbare AssetFlow-link.
 

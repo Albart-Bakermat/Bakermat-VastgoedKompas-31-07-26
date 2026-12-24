@@ -1,5 +1,6 @@
 import { readScan } from './_scan.js';
-import { DEMO } from '../model.js';
+import {DEMO, CONTACT, assetIntro, assetUse} from '../model.js';
+import {method} from '../methodiek.js';
 import { escapeHtml, sendEmail, saveSubmission } from "./_utils.js";
 import { createResultPdf } from "./_pdf.js";
 
@@ -53,6 +54,15 @@ export default async function handler(req, res) {
   }
 }
 
+function healthSummary(data) {
+  const layers=Array.isArray(data.niveaus)?data.niveaus.map(l=>escapeHtml(l.naam)+' '+(l.score==null?'—':escapeHtml(l.score)+'%')).join(' · '):'';
+  return `<h2 style="color:#102944">Gezondheidsscore vastgoedorganisatie</h2>
+    <p><strong>${escapeHtml(data.score)}% · ${escapeHtml(data.gezondheidsniveau)}</strong><br>
+    Stoplicht ${escapeHtml(data.stoplicht)} · ${escapeHtml(data.kwalificatie||'')}</p>
+    <p>${escapeHtml(data.berekening||'')}<br>${layers}</p>
+    <p>${escapeHtml(data.analyse?.samenvatting||'')}</p>
+    <p>${escapeHtml(method.scope)}</p>`;
+}
 function renderResultEmail(data) {
   const themaRows = (data.themas || []).map(t => `
     <tr>
@@ -75,13 +85,9 @@ function renderResultEmail(data) {
       <p><strong>Naam:</strong> ${escapeHtml(data.naam)}</p>
       <p><strong>Organisatie:</strong> ${escapeHtml(data.organisatie)}</p>
       <p><strong>E-mail:</strong> ${escapeHtml(data.email)}</p>
-      <p><strong>Score:</strong> ${escapeHtml(data.score)}%</p>
-      <p><strong>Zelfbeoordeling:</strong> ${escapeHtml(data.gezondheidsniveau)}</p>
-      <p><strong>Niveau:</strong> ${escapeHtml(data.stoplicht)}</p>
-      <p><strong>Vragen met score:</strong> ${escapeHtml(data.ingevuld)} van ${escapeHtml(data.totaalVragen)}</p>
+      ${healthSummary(data)}
 
       <h2 style="color:#071f3f;">Analyse</h2>
-      <p><strong>Samenvatting:</strong><br>${escapeHtml(data.analyse?.samenvatting || "")}</p>
       <p><strong>Duiding:</strong><br>${escapeHtml(data.analyse?.duiding || "")}</p>
       <p><strong>Risico's:</strong><br>${escapeHtml(data.analyse?.risico || "")}</p>
       <p><strong>Advies:</strong><br>${escapeHtml(data.analyse?.advies || "")}</p>
@@ -104,11 +110,15 @@ function renderVisitorEmail(data) {
       <h1 style="color:#071f3f;">Uw resultaat van het Bakermat VastgoedKompas</h1>
       <p>Beste ${escapeHtml(data.naam)},</p>
       <p>Dank voor het invullen van het Bakermat VastgoedKompas.</p>
-      <p><strong>Uw score:</strong> ${escapeHtml(data.score)}%</p>
-      <p><strong>Zelfbeoordeling:</strong> ${escapeHtml(data.gezondheidsniveau)}</p>
-      <p>${escapeHtml(data.analyse?.samenvatting || "")}</p>
+      ${healthSummary(data)}
+      <p>${escapeHtml(data.analyse?.duiding||'')}</p>
+      <h2>Uw eerste vervolgstap</h2>
       <p>${escapeHtml(data.analyse?.vervolgstap || "")}</p>
-      <p><a style="color:#356c2b" href="${DEMO}">Bekijk de AssetFlow-demo</a> met fictieve gegevens. Uw scan wordt niet overgedragen.</p>
+      <p><a style="color:#356c2b" href="${CONTACT}">Maak een afspraak met Bakermat Vastgoedmanagement</a></p>
+      <h2>Wat kan AssetFlow voor uw organisatie betekenen?</h2>
+      <p>${assetIntro}</p><p>${assetUse}</p>
+      <p>De demo werkt met fictieve gegevens. Uw scan blijft apart.</p>
+      <p><a style="color:#356c2b" href="${DEMO}">Bekijk de AssetFlow-demo</a></p>
       <p>Met vriendelijke groet,<br>Bakermat Vastgoedmanagement</p>
     </div>`;
 }
