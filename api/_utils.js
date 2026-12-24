@@ -77,6 +77,7 @@ export async function listSubmissions() {
 }
 
 export function requireAdmin(req, res) {
+  res.setHeader('Cache-Control', 'private, no-store');
   const token = String(req.query.token || req.headers["x-admin-token"] || "");
   if (!process.env.ADMIN_TOKEN || token !== process.env.ADMIN_TOKEN) {
     res.status(401).json({ error: "Geen toegang." });

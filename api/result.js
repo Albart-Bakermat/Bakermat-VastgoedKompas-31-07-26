@@ -1,3 +1,5 @@
+import { readScan } from './_scan.js';
+import { DEMO } from '../model.js';
 import { escapeHtml, sendEmail, saveSubmission } from "./_utils.js";
 import { createResultPdf } from "./_pdf.js";
 
@@ -5,7 +7,9 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    const data = req.body || {};
+    // Keep earlier scans started in an already open browser tab compatible.
+    const data = req.body?.keuzes || req.body?.versie ? readScan(req.body,{forMail:true}) : req.body;
+    if (!data || data.voorbeeld) return res.status(400).json({error:"Ongeldige scan."});
     const naam = String(data.naam || "").trim();
     const email = String(data.email || "").trim();
     if (!naam || !email || typeof data.score === "undefined") {
@@ -20,10 +24,10 @@ export default async function handler(req, res) {
         content: pdf.toString("base64")
       };
     } catch (pdfError) {
-      console.warn("PDF kon niet worden gemaakt:", pdfError);
+      console.warn("PDF kon niet worden gemaakt:", pdfError.name);
     }
 
-    await sendEmail({
+    const mailed = await sendEmail({
       to: process.env.LEAD_TO_EMAIL || "info@bakermatvm.nl",
       subject: `Resultaat Bakermat VastgoedKompas - ${naam}`,
       html: renderResultEmail(data),
@@ -39,9 +43,10 @@ export default async function handler(req, res) {
       });
     }
 
-    await saveSubmission({ type: "result", ...data, created_at: new Date().toISOString() });
+    const stored=await saveSubmission({ ...data, type: "result", created_at: new Date().toISOString() });
+    if(mailed?.skipped && stored?.skipped) return res.status(503).json({error:"Ontvangst niet ingesteld."});
 
-    return res.status(200).json({ ok: true, pdfAttached: Boolean(attachment) });
+    return res.status(200).json({ ok: true, mailed: !mailed?.skipped, pdfAttached: Boolean(attachment) });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: "Resultaat kon niet worden verwerkt." });
@@ -71,9 +76,9 @@ function renderResultEmail(data) {
       <p><strong>Organisatie:</strong> ${escapeHtml(data.organisatie)}</p>
       <p><strong>E-mail:</strong> ${escapeHtml(data.email)}</p>
       <p><strong>Score:</strong> ${escapeHtml(data.score)}%</p>
-      <p><strong>Gezondheidsniveau:</strong> ${escapeHtml(data.gezondheidsniveau)}</p>
-      <p><strong>Stoplicht:</strong> ${escapeHtml(data.stoplicht)}</p>
-      <p><strong>Ingevulde vragen:</strong> ${escapeHtml(data.ingevuld)} van ${escapeHtml(data.totaalVragen)}</p>
+      <p><strong>Zelfbeoordeling:</strong> ${escapeHtml(data.gezondheidsniveau)}</p>
+      <p><strong>Niveau:</strong> ${escapeHtml(data.stoplicht)}</p>
+      <p><strong>Vragen met score:</strong> ${escapeHtml(data.ingevuld)} van ${escapeHtml(data.totaalVragen)}</p>
 
       <h2 style="color:#071f3f;">Analyse</h2>
       <p><strong>Samenvatting:</strong><br>${escapeHtml(data.analyse?.samenvatting || "")}</p>
@@ -100,9 +105,10 @@ function renderVisitorEmail(data) {
       <p>Beste ${escapeHtml(data.naam)},</p>
       <p>Dank voor het invullen van het Bakermat VastgoedKompas.</p>
       <p><strong>Uw score:</strong> ${escapeHtml(data.score)}%</p>
-      <p><strong>Gezondheidsniveau:</strong> ${escapeHtml(data.gezondheidsniveau)}</p>
+      <p><strong>Zelfbeoordeling:</strong> ${escapeHtml(data.gezondheidsniveau)}</p>
       <p>${escapeHtml(data.analyse?.samenvatting || "")}</p>
-      <p>Bakermat Vastgoedmanagement kan de uitkomst vertalen naar concrete verbeterpunten, prioriteiten en een praktische routekaart.</p>
+      <p>${escapeHtml(data.analyse?.vervolgstap || "")}</p>
+      <p><a style="color:#356c2b" href="${DEMO}">Bekijk de AssetFlow-demo</a> met fictieve gegevens. Uw scan wordt niet overgedragen.</p>
       <p>Met vriendelijke groet,<br>Bakermat Vastgoedmanagement</p>
     </div>`;
 }

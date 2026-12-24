@@ -25,7 +25,7 @@ export default async function handler(req, res) {
         </div>`
     });
 
-    await saveSubmission({ type: "lead", ...data, created_at: new Date().toISOString() });
+    await saveSubmission({ type: "lead", naam, email, organisatie, bron:data.bron, datum:data.datum, pagina:data.pagina, versie:data.versie, created_at: new Date().toISOString() });
 
     return res.status(200).json({ ok: true });
   } catch (error) {

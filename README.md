@@ -1,92 +1,55 @@
-# Bakermat VastgoedKompas Pro
+# Bakermat VastgoedKompas® · 2026.12
 
-Professionele webapp voor het Bakermat VastgoedKompas.
+[Open via Bakermat](https://www.bakermatvm.nl/bakermat-vastgoed-kompas) · [Open op volledig scherm](https://bakermat-vastgoed-kompas-pro.vercel.app/) · [Voorbeeldrapport](voorbeeldrapport.pdf) · [AssetFlow-demo](https://assetflow-demo.bakermat-vas-0801.chatgpt.site)
 
-## Wat is toegevoegd
+Met 135 vragen over negen thema’s brengt een organisatie haar vastgoedsturing in kaart. Het rapport laat per thema zien welke antwoorden zijn meegewogen, waar informatie ontbreekt en welke acties het team kan bespreken.
 
-- automatische leadmail bij start
-- automatische resultaatmail naar info@bakermatvm.nl
-- PDF-rapport als e-mailbijlage
-- optionele kopie naar bezoeker
-- opslag in Supabase
-- dashboard via `/admin`
-- CSV-export
-- gemiddelde themascores in dashboard
-- optionele AI-rapportage via OpenAI API
+## Wat is vernieuwd
 
-## Deploy naar Vercel
+- De startpagina, themanavigatie, resultaten en het beheer sluiten aan bij de vormgeving van de Bakermat AssetFlow-demo.
+- De vragen behandelen onder meer toekomstige huisvesting, risico’s bij uitstel, onderhoudsdekking, de herkomst van gegevens, energie en keuringsbewijs.
+- Het fictieve voorbeeld De Waterlinie werkt zonder aanmelding. De demo van AssetFlow opent apart. Er worden geen antwoorden of contactgegevens doorgegeven.
+- De verbeteragenda verwijst naar de betreffende vraag, de te controleren informatie en de voorgestelde rol. Een CSV biedt ruimte voor opvolging en een streefdatum.
+- Het optionele werkblad helpt een huisvestingsplan en nulmeting voor te bereiden. De gebruiker beoordeelt de gegevens zelf. Er is geen automatische import of besluitvorming.
+- Rapport en beheer vermelden de vragenlijstversie. Het dashboard kan eerdere resultaten apart tonen.
 
-1. Upload deze map naar GitHub.
-2. Koppel de repository aan Vercel.
-3. Voeg environment variables toe.
+## Score en onderbouwing
 
-## Verplichte environment variables
+A, B, C, D en E zijn respectievelijk 100, 80, 60, 40 en 20 punten. Het gemiddelde telt elk gewaardeerd antwoord één keer. De grenzen liggen op 20, 40, 60 en 80 punten. De score wordt afgerond na bepaling van de kwalificatie. Open, onbekend en niet van toepassing zijn afzonderlijke statussen zonder punten. Een lege selectie krijgt geen score. Een open of onbekend antwoord geeft een deelresultaat.
 
-```text
-RESEND_API_KEY=...
-MAIL_FROM=Bakermat VastgoedKompas <noreply@bakermatvm.nl>
-LEAD_TO_EMAIL=info@bakermatvm.nl
+De verbeteragenda toont eerst expliciete onzekerheden rond keuringen en bewijs en daarna de laagste scores en overige onbekende antwoorden. Dit is een hulpmiddel voor een gesprek. De scan stelt geen technische conditie of wettelijke naleving vast. Bij vergelijking met de voorgaande versie verdienen de herziene vraagteksten en antwoordopties aandacht.
+
+## Gegevens en beheer
+
+Bij de start geeft de gebruiker toestemming voor het delen van contactgegevens via `/api/lead`. De antwoorden blijven tijdens het invullen in het tabblad. Een pdf-download via `/api/rapport` verwerkt alleen de voor het rapport benodigde gegevens, zonder inzending op te slaan of e-mail te versturen. Met **Rapport delen** bevestigt de gebruiker de verwerking via `/api/result`, met e-mail, pdf-bijlage en optionele opslag. Persoonlijke notities en het werkblad blijven lokaal. De knop **Scan wissen** verwijdert de tabbladsessie.
+
+Het beheerdashboard staat op `/admin`. Vul het beheertoken daar in. De CSV-download bevat alle beschikbare versies uit de laatste 500 registraties. Bestaande resultaten blijven behouden.
+
+## Ontwikkeling en publicatie
+
+Gebruik Node.js 22 of nieuwer, npm en voor lokale functies de Vercel CLI. De app gebruikt statische bestanden in de hoofdmap en serverfuncties in `api/`. Er is geen aparte frontendbuild nodig.
+
+```sh
+npm ci
+npm test
+npm run dev
 ```
 
-## Resend instellen
+Pas de vragen aan in `vragen.js` en de themakoppeling en scoreregels in `model.js`. Wijzig bij inhoudelijke aanpassingen de versie, genereer het vaste voorbeeld met `npm run voorbeeld` en draai de tests opnieuw. De tests gebruiken fictieve gegevens en nagebootste diensten. Gebruik geen echte inzending om een productiepublicatie te controleren.
 
-1. Maak een account op Resend.
-2. Verifieer het domein `bakermatvm.nl`.
-3. Maak een API key.
-4. Voeg deze toe als `RESEND_API_KEY` in Vercel.
+De bestaande pagina van Bakermat laadt de productie-URL van Vercel in een iframe. Houd deze URL in stand. Controleer na publicatie het menu **Bakermat Vastgoed Kompas**, het voorbeeldrapport, een gewijzigde keuze en de openbare AssetFlow-link.
 
-## Bezoeker ook een kopie sturen
+### Instellingen op Vercel
 
-```text
-SEND_VISITOR_COPY=true
-```
+| Variabele | Gebruik |
+| --- | --- |
+| RESEND_API_KEY, MAIL_FROM | Resend en een geverifieerd afzenderadres |
+| LEAD_TO_EMAIL | Ontvanger bij Bakermat. Standaard info@bakermatvm.nl |
+| SEND_VISITOR_COPY | Optionele e-mailkopie bij de waarde `true` |
+| SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY | Optionele opslag na uitvoering van `supabase.sql` |
+| ADMIN_TOKEN | Toegang tot dashboard en export |
+| OPENAI_API_KEY, OPENAI_MODEL | Bestaande optionele functie `/api/ai-report`. De scan roept deze niet automatisch aan. |
 
-## Supabase opslag en dashboard
+Bewaar sleutels uitsluitend in de serveromgeving. De gebruikte Lucide-pictogrammen vallen onder de [meegeleverde licentie](assets/lucide-license.txt).
 
-1. Maak een Supabase project.
-2. Open SQL Editor.
-3. Voer `supabase.sql` uit.
-4. Voeg toe aan Vercel:
-
-```text
-SUPABASE_URL=...
-SUPABASE_SERVICE_ROLE_KEY=...
-ADMIN_TOKEN=sterk-wachtwoord
-```
-
-Dashboard:
-
-```text
-/admin
-```
-
-## CSV export
-
-Via het dashboard of direct:
-
-```text
-/api/export.csv?token=JOUW_ADMIN_TOKEN
-```
-
-## AI-rapportage
-
-Voeg toe:
-
-```text
-OPENAI_API_KEY=...
-OPENAI_MODEL=gpt-4o-mini
-```
-
-Endpoint:
-
-```text
-/api/ai-report
-```
-
-De hoofdapp gebruikt dit endpoint nog niet automatisch, zodat kosten beheersbaar blijven. Het is voorbereid voor uitbreiding naar automatische 10-15 pagina's adviesrapportage.
-
-## Contact
-
-Bakermat Vastgoedmanagement  
-info@bakermatvm.nl  
-www.bakermatvm.nl
+Bakermat Vastgoedmanagement · [www.bakermatvm.nl](https://www.bakermatvm.nl)
