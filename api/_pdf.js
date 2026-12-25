@@ -122,8 +122,7 @@ export async function createResultPdf(data,{beknopt=false}={}){
     text(a.limited?'Wanneer is het beeld compleet?':'Zo herkent u een gezonde vastgoedorganisatie',M+13,goalY+18,11.7,bold,forest);
     para(a.measure,M+13,goalY+35,width-26,10.2,normal,ink,13);
     para(method.scope,M,752,width,9.5,normal,muted,12);
-    text('02   Prioriteiten en tijdpad      /      03   Gezondheidsniveaus en vervolgafspraak'+(beknopt?'':'      /      04   Onderbouwing'),M,780,9.2,bold,forest);
-
+    const cover=page;
     title('02   /   Prioriteiten',a.limited?'Stappenplan voor de komende vier weken':'Stappenplan voor het eerste jaar');
     const before=para(a.guard,M,131,width,10.9,normal,muted,14.4);
     let rowStart=before+12;
@@ -190,6 +189,14 @@ export async function createResultPdf(data,{beknopt=false}={}){
         y=para(part,M,y+21,width,10.5,normal,ink,14)+22;
       });
     }
+    // Resolve the index after laying out the optional AI pages.
+    const lastPage=page;
+    page=cover;
+    const index=['02  Stappenplan','03  Gezondheidsniveaus en vervolgafspraak'];
+    if(parts)index.push('04  AI-analyse');
+    if(!beknopt)index.push(String(pdf.getPageCount()+1).padStart(2,'0')+'  Onderbouwing');
+    text(index.join('    /    '),M,780,9.2,bold,forest);
+    page=lastPage;
     if(beknopt)return Buffer.from(await pdf.save());
 
     title('Methodiek','Hoe ontstaat de gezondheidsscore?',method.subject);

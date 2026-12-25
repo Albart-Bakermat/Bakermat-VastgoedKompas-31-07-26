@@ -1,17 +1,37 @@
 import {VERSION,questions,analyse} from '../model.js';
-import {fields,enabled,valid,signed} from './_ai.js';
+import {enabled,valid,signed} from './_ai.js';
 
 // No raw text, contact details, individual answers, browser-provided scores or model settings.
 function aggregate(r){
   const score=t=>({naam:t.title||t.name,score:t.num?Math.round(t.mean):null,beantwoord:t.num,onbekend:t.unknown});
   return {gezondheid:Math.round(r.mean),themas:r.rows.map(score),niveaus:r.layers.map(score),
     advies:r.plan.decision,volgorde:r.plan.guard,controle:r.plan.check,
-    fasen:r.plan.steps.map(({when,title,owner,action})=>({when,title,owner,action}))};
+    fasen:r.plan.steps.map(({when,title,owner,action,output})=>({when,title,owner,action,output}))};
 }
-const instruction=`Schrijf alleen een aanvullende duiding van deze VastgoedKompas-zelfscan in helder Nederlands voor de directie. Spreek de lezer aan met u. Volg het advies, de prioriteiten, rollen en termijnen exact. Benoem onzekerheden als zodanig. Verzin geen feiten, cijfers, verplichtingen of oorzaken. Geen percentages, opsommingen of koppen. Maximaal 45 woorden per veld.
-bestuur: benoem de bestuurlijke keuze die nu nodig is en waarom.
-samenhang: verbind een concrete sterkte en een knelpunt uit de negen thema’s als de scores dit ondersteunen. Leg uit hoe beleid, middelen en uitvoering elkaar beïnvloeden en welk risico de organisatie moet toetsen. Benoem urgente controles direct.
-start: combineer maand 1 en 2–3. verdieping: maand 4–6. borging: maand 7–12. Geef per fase een concrete maatregel met verantwoordelijke en een toetsbaar resultaat. Verbind strategische keuzes met tactische planning en dagelijkse uitvoering. Geef per fase aan hoe het resultaat de volgende beslissing ondersteunt.`;
+const fields=['bestuur','samenhang','maand1','maand2en3','verdieping','borging'];
+const instruction=`Schrijf voor de directie van een vastgoedorganisatie een beknopt Nederlands advies op basis van deze zelfscan. Spreek de lezer aan met u. Gebruik concrete werkwoorden en korte, actieve zinnen. Schrijf bijvoorbeeld over achterstallig herstel en onbetrouwbare registraties alleen als de scan dat ondersteunt. Vermijd vage taal zoals "de zichtbaarheid van locaties verhogen". Presenteer mogelijke gevolgen als risico, nooit als vastgesteld feit. Verzin geen cijfers, oorzaken, verplichtingen of namen. Geen percentages, opsommingen, labels of koppen.
+bestuur (maximaal 45 woorden): adviseer welk besluit nu nodig is. Leg uit waarom de eerste prioriteit vóór de volgende komt, wat eerst bekend moet zijn en welk risico u daarmee verkleint. Volg de gegeven volgorde ook bij gelijke scores.
+samenhang (maximaal 45 woorden): verbind de relevante thema’s en het verschil tussen strategie, planning en uitvoering. Leg uit wat dit voor gebruikers of de beschikbare middelen kan betekenen. Noem urgente controles direct als die zijn aangegeven. Respecteer ontbrekende gegevens. Bij goede resultaten gaat het om behoud en toetsing.
+Volg de vier fasen van het stappenplan afzonderlijk en in volgorde. Per veld staat de periode al boven de tekst. Benoem de gegeven verantwoordelijke, concrete handeling en toetsbaar resultaat. Leg uit welke volgende keuze daarmee mogelijk wordt. Schrijf in de vorm "Laat ...", "Vraag ..." of een actieve zin met de verantwoordelijke als onderwerp.
+maand1: uitsluitend de eerste fase, maximaal 23 woorden.
+maand2en3: uitsluitend de tweede fase, maximaal 26 woorden. Benoem expliciet wat wordt gecontroleerd en met welke bronnen als de tweede fase over gebouwgegevens gaat.
+verdieping: uitsluitend de derde fase, maximaal 40 woorden. Beschrijf het te nemen besluit.
+borging: uitsluitend de vierde fase, maximaal 40 woorden. Leg uit hoe de organisatie het effect toetst en de volgende jaarplanning bijstelt.`;
+
+// Keep the five published report sections compatible with earlier scans.
+// Both actions in the first quarter have their own required model output.
+function reportParts(obj,steps){
+  const [board,link,first,second,third,last]=fields.map(k=>typeof obj[k]==='string'?obj[k].replace(/\s+/gu,' ').trim():'');
+  if(![first,second].every(t=>t.length>=20))return null;
+  const quarter=(a,b)=>steps[0].when+': '+a+' '+steps[1].when+': '+b;
+  let start=quarter(first,second);
+  if(start.length>480 || (steps[1].title==='Maak de gebouwgegevens betrouwbaar' &&
+    (!/register|gebouwgegevens|vastgoedgegevens/i.test(second)||!/inspectie|contract|MJOP|onderhoudsplan/i.test(second)))){
+    const compact=s=>s.action.split('. ')[0].replace(/\.$/,'')+'. Verantwoordelijk: '+s.owner+'.';
+    start=quarter(...steps.slice(0,2).map(compact));
+  }
+  return [board,link,start,third,last];
+}
 const schema={type:'object',additionalProperties:false,required:fields,properties:Object.fromEntries(fields.map(k=>[k,{type:'string'}]))};
 // Per-instance burst protection. Use platform limits for a deployment-wide budget.
 const hits=new Map();
@@ -50,7 +70,7 @@ export default async function handler(req,res){
     const choice=(await response.json()).choices?.[0];
     if(choice?.finish_reason!=='stop'||choice.message.refusal)return stop(502);
     const obj=JSON.parse(choice.message.content);
-    const parts=fields.map(k=>typeof obj[k]==='string'?obj[k].replace(/\s+/gu,' ').trim():'');
+    const parts=reportParts(obj,r.plan.steps);
     if(!valid(parts))return stop(502);
     return res.status(200).json({ok:true,ai:{parts,tag:signed(b.keuzes,parts)}});
   }catch{return stop(503)}
