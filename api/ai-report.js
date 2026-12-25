@@ -18,10 +18,22 @@ kwartaal: welke keuze is na fase twee mogelijk met de uitkomsten van fase één 
 halfjaar: welke beslissing volgt uit het resultaat van fase drie?
 jaar: wat laat de vergelijking met de beginsituatie zien voor de planning van volgend jaar?`;
 function reportParts(obj){
-  const values=fields.map(k=>typeof obj[k]==='string'?obj[k].replace(/\s+/gu,' ').trim():'');
-  if(values.slice(2).some(q=>!q.endsWith('?')||q.length>200))return null;
-  if(values[0].length+values[1].length>680)return null;
-  return values;
+  const values=fields.map(k=>typeof obj[k]==='string'?obj[k].replace(/\s+/gu,' ').replace(/\s*\(\d+(?:[.,]\d+)?\s*%\)/g,'').trim():'');
+  const fallback=['Welke afwijkingen vragen om een besluit voordat u de financiële gevolgen beoordeelt?',
+    'Welke maatregelen krijgen voorrang en wat zijn de gevolgen als u de overige maatregelen uitstelt?',
+    'Wat is er sinds de eerste meting verbeterd en wat verandert u daarom in het volgende jaarplan?'];
+  for(let i=2;i<5;i++){
+    const q=values[i].split('?')[0].trim();
+    values[i]=q.length>=19&&q.length<=180&&/^(wie|wat|welk|waar|hoe|wanneer|in hoeverre|kan |kunnen |is |zijn |moet |heeft |hebben |op (welk|basis))/i.test(q)
+      ?q.replace(/[.]+$/,'')+'?':fallback[i-2];
+  }
+  for(let i=0;i<2;i++){
+    if(values[i].length>340){
+      const first=values[i].slice(0,340);
+      if(first.lastIndexOf('. ')>=45)values[i]=first.slice(0,first.lastIndexOf('. ')+1);
+    }
+  }
+  return values[0].length+values[1].length<=700?values:null;
 }
 const schema={type:'object',additionalProperties:false,required:fields,properties:Object.fromEntries(fields.map(k=>[k,{type:'string'}]))};
 // Per-instance burst protection. Use platform limits for a deployment-wide budget.
@@ -53,16 +65,16 @@ export default async function handler(req,res){
     const response=await fetch('https://api.openai.com/v1/chat/completions',{
       method:'POST',signal:AbortSignal.timeout(24000),
       headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4o-mini',store:false,max_completion_tokens:1100,
+      body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4o-mini',store:false,max_completion_tokens:1100,temperature:0.25,
         messages:[{role:'system',content:instruction},{role:'user',content:JSON.stringify(aggregate(r))}],
         response_format:{type:'json_schema',json_schema:{name:'vastgoedkompas',strict:true,schema}}})
     });
-    if(!response.ok)return stop(502);
+    if(!response.ok){console.warn('AI provider status',response.status);return stop(502)}
     const choice=(await response.json()).choices?.[0];
     if(choice?.finish_reason!=='stop'||choice.message.refusal)return stop(502);
     const obj=JSON.parse(choice.message.content);
     const parts=reportParts(obj);
-    if(!valid(parts))return stop(502);
+    if(!valid(parts)){console.warn('AI format',parts?.map(p=>p.length));return stop(502)}
     return res.status(200).json({ok:true,ai:{parts,tag:signed(b.keuzes,parts)}});
   }catch{return stop(503)}
 }
