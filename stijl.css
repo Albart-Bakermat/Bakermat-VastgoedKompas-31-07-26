@@ -486,3 +486,32 @@ details[open] summary{margin-bottom:10px}
   .advice-part p{font-size:.94rem}
 }
 @media print{.management.card{break-inside:auto}}
+
+
+@media screen and (max-width:780px){
+  .top{position:sticky;top:0;z-index:4;gap:4px;padding:7px 10px;min-height:59px}
+  .top .plain,.side .close,dialog .close{min-width:44px;min-height:44px;padding:8px;justify-content:center;flex-shrink:0}
+  .top .breadcrumb{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .top .soft,.top .primary{min-height:44px;flex-shrink:0;padding:9px 10px;font-size:14px}
+  .side button,.guide a,.guide button,.mast button,.foot a,.content button,.content summary,dialog button{min-height:44px}
+  .side,.showmenu .side,dialog[open]{overscroll-behavior:contain;scroll-padding-bottom:16px}
+  .side{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  dialog[open]{max-width:calc(100vw - 20px);max-height:calc(100dvh - 26px);overflow-y:auto}
+  input:not([type=radio]):not([type=checkbox]),textarea,select{font-size:16px;max-width:100%}
+  button,a,summary,label,input,textarea,select{scroll-margin-block:72px 18px}
+  .guide a,.foot a{display:inline-flex;align-items:center}
+  .theme-row summary .mini{font-size:12px;line-height:1.35}
+  .ruler span,.ruler small{font-size:12px}
+}
+@media screen and (max-width:480px){
+  .ruler{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .ruler span{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;text-align:center;padding:6px;border-top-width:4px;font-size:13px}
+  .ruler span:last-child{grid-column:1/-1}
+  .ruler small{font-size:13px}
+  .theme-row summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .theme-row .matrix-cell{border-top:1px solid var(--line);padding-bottom:4px}
+  .theme-row summary .mini{font-size:13px}
+  .theme-row .rating{flex-direction:row;justify-content:center;flex-wrap:wrap}
+  .pitch .actions>button{width:100%}
+}
+@media screen and (max-width:410px){.top .breadcrumb{display:none}}
