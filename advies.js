@@ -85,14 +85,6 @@ function contrast(r){
   return {text:spectrum+' De onderlinge verschillen zijn klein. De ontwikkeling hangt vooral af van de manier waarop de teams samen besluiten nemen en de gevolgen daarvan volgen.'};
 }
 
-const broad=[
-  'Stel de continuïteit van het beheer veilig',
-  'Leg verantwoordelijkheden en middelen samen vast',
-  'Maak van afzonderlijke werkwijzen één aanpak',
-  'Verbind investeringen, beheer en resultaten',
-  'Houd de koers en de prestaties van de portefeuille in beeld'
-];
-
 function governance(r,keep){
   const [team,strategy]=r.rows,together=r.rows[5];
   const score=i=>percent(r.rows[i].mean);
@@ -119,10 +111,10 @@ function resources(r,keep){
   let finding;
   if(keep){
     finding='Toets jaarlijks of veranderingen in het gebruik van gebouwen ook zichtbaar zijn in de vastgoedregistratie, de onderhoudsplanning en de verwachte exploitatielasten. Let vooral op kosten die pas in latere jaren ontstaan.';
-  }else if(low(r,94)&&low(r,56)&&low(r,40)){
-    finding=`De koppeling tussen vastgoedgegevens, onderhoudsplanning en budget verdient voorrang. De financiële onderbouwing (${percent(budget.mean)}) is minder sterk dan de planning (${percent(plan.mean)}). Een begroting kan op papier sluiten terwijl werk ontbreekt of dubbel meetelt.`;
+  }else if(low(r,94)&&low(r,56)&&low(r,40)&&rounded(budget)<rounded(plan)){
+    finding=`De koppeling tussen vastgoedgegevens, onderhoudsplanning en budget vraagt aandacht. De financiële onderbouwing (${percent(budget.mean)}) is minder sterk dan de planning (${percent(plan.mean)}). Een begroting kan op papier sluiten terwijl werk ontbreekt of dubbel meetelt.`;
   }else if(band(data.mean)<3||low(r,93)||low(r,94)){
-    finding=`De vastgoedgegevens (${percent(data.mean)}) verdienen als eerste aandacht bij de planning. Als beheer en financiën verschillende bronnen gebruiken, is moeilijk te bepalen of het onderhoudsbudget de hele portefeuille dekt.`;
+    finding=`De vastgoedgegevens (${percent(data.mean)}) vragen aandacht bij de planning. Als beheer en financiën verschillende bronnen gebruiken, is moeilijk te bepalen of het onderhoudsbudget de hele portefeuille dekt.`;
   }else if(rounded(plan)<rounded(budget)||band(plan.mean)<3){
     finding=`De onderhoudsplanning (${percent(plan.mean)}) bepaalt in belangrijke mate hoe betrouwbaar de begroting is. Gebruik de gebouwgegevens om zichtbaar te maken wat technisch nodig is en wat uitstel betekent voor kosten en beschikbaarheid.`;
   }else{
@@ -173,82 +165,82 @@ function sections(r,keep){
 
 // The starting point depends on the distribution of supported findings.
 // The sequence is a management proposal. Unknown answers are never scored as gaps.
-function priority(r,profile){
-  const weak=ids=>ids.some(i=>trusted(r.rows[i])&&band(r.rows[i].mean)<3);
-  if(band(r.mean)<2)return 'regie';
-  if(profile.first!=null)return ['koers','begroting','uitvoering'][profile.first];
-  if(weak([0,5]))return 'regie';
-  if(weak([7,8])||[103,111,119].some(n=>low(r,n)))return 'risico';
-  if(weak([6,3,2])||[94,56,40].filter(n=>low(r,n)).length>=2)return 'begroting';
-  if(weak([4]))return 'uitvoering';
-  if(weak([1])||[5,16,20,31].some(n=>low(r,n)))return 'koers';
-  return 'samenhang';
-}
-const entry={
-  regie:{
-    title:'Verdeel de bestuurlijke verantwoordelijkheid',
-    reason:'Begin bij de taken die voor de continuïteit essentieel zijn. Zolang bevoegdheden en capaciteit onduidelijk zijn, blijft ook een goed jaarplan kwetsbaar.',
-    start:'Bepaal welke dienstverlening moet doorgaan. Benoem een bestuurlijk opdrachtgever en een verantwoordelijke per taak. Regel vervanging en maak tijd vrij voor het verbeterwerk.',
-    proof:'Het bestuur bevestigt de taakverdeling, de beschikbare uren en de besluiten die locaties zelf mogen nemen.',
-    issue:'Welke beslissingen horen bij het bestuur en welke bevoegdheden en capaciteit hebben de locaties nodig?'
-  },
-  risico:{
-    title:'Breng risico’s en verantwoordelijkheden in beeld',
-    reason:'Geef de risico’s voor gebruikers en continuïteit voorrang. De uitkomst bepaalt hoeveel ruimte daarna beschikbaar is voor andere investeringen.',
-    start:'Breng met inkoop en beheer de lopende verplichtingen, contracten en open herstelpunten per locatie in beeld. Wijs aan wie de uitvoering en het bewijs controleert.',
-    proof:'Per belangrijk risico zijn eigenaar, termijn en tijdelijke maatregel bekend. Het bestuur besluit welke risico’s eerst aandacht krijgen.',
-    issue:'Welke risico’s vragen direct een besluit en hoe verwerkt u die in contracten, onderhoud en budget?'
-  },
-  begroting:{
-    title:'Maak de opgave en de financiële ruimte zichtbaar',
-    reason:'Begin met een gedeeld beeld van de portefeuille. Stel daarna het jaarplan vast en gebruik de resultaten van het beheer voor de volgende begroting.',
-    start:'Laat het bestuur de gewenste functies en kwaliteit per locatie bevestigen. Vergelijk de gebouwgegevens, geplande ingrepen, contractdekking en financiële verplichtingen. Leg vast wie verschillen oplost.',
-    proof:'Per locatie is duidelijk welk werk al is gedekt en welke keuzes nog geld of capaciteit vragen.',
-    issue:'Hoe weegt u de toekomstige ruimtebehoefte, de onderhoudsopgave en de financiële ruimte tegen elkaar af?'
-  },
-  uitvoering:{
-    title:'Bepaal welke prestaties u van beheer verwacht',
-    reason:'Begin bij de uitkomsten voor gebruikers. Die laten zien waar de bestaande beleidsafspraken aanpassing vragen in de planning, de inzet van mensen of de contracten.',
-    start:'Laat locaties, beheer en inkoop de afgesproken kwaliteit vergelijken met de geleverde prestaties. Benoem de structurele afwijkingen en bepaal wie daarover mag beslissen.',
-    proof:'Het bestuur bevestigt de kwaliteitseisen. Per afwijking is duidelijk wie beslist, wie uitvoert en wanneer bijsturing nodig is.',
-    issue:'Hoe zorgt u dat prestaties op de locaties leiden tot betere contracten, realistische budgetten en gerichte investeringen?'
-  },
-  koers:{
-    title:'Bepaal wat de portefeuille moet bijdragen',
-    reason:'Maak de toekomstige vraag naar ruimte leidend voor de verdeling van mensen en middelen. Anders bestaat het risico dat de onderhoudsplanning de investeringskeuzes bepaalt.',
-    start:'Vergelijk de verwachte vraag naar ruimte met het huidige gebruik en de beschikbare capaciteit. Laat het bestuur vaststellen wanneer behoud, aanpassing of afbouw passend is.',
-    proof:'Vastgestelde keuzes per deel van de portefeuille, met een verantwoordelijke en criteria voor heroverweging.',
-    issue:'Welke huisvesting blijft nodig en hoe vertaalt u dat naar investeringskeuzes, personele inzet en beheer?'
-  },
-  samenhang:{
-    title:'Leg de gezamenlijke prioriteiten vast',
-    reason:'Beoordeel de prestaties en kosten van de hele portefeuille in samenhang. Daarmee wordt zichtbaar welk werk de meeste waarde heeft voor gebruikers.',
-    start:'Stel met de directie, financiën en beheer de gewenste kwaliteit, beschikbare middelen en grenzen aan uitstel vast. Verdeel de beslissingsbevoegdheid tussen directie en locaties.',
-    proof:'Een vastgesteld overzicht van de doelen, verantwoordelijkheden, capaciteit en benodigde besluiten per locatie.',
-    issue:'Hoe verbindt u doelen, middelen en prestaties in één jaarlijkse cyclus voor uw vastgoedorganisatie?'
-  }
-};
 const step=(when,title,owner,action,output)=>({when,title,owner,action,output});
-function programme(r,route){
-  const start=entry[route];
-  const resourceGap=low(r,56)||low(r,40)||low(r,94)||r.rows[3].num&&band(r.rows[3].mean)<3;
-  const deliveryGap=low(r,67)||low(r,114)||low(r,127)||r.rows[4].num&&band(r.rows[4].mean)<3;
-  return [
-    step('Maand 1',start.title,'Bestuur en vastgoedmanager',start.start,start.proof),
-    step('Maand 2–3','Stel één uitvoerbaar jaarplan vast','Vastgoedmanager, controller en inkoop',
-      (resourceGap?'Controleer of alle gebouwen en installaties in het MJOP zijn verwerkt. ':'Vergelijk per locatie de ruimtebehoefte met het verwachte gebruik. ')+
-      'Weeg onderhoud en verduurzaming samen af. Reken per optie de kosten, uren en gevolgen van uitstel door.',
-      'Per prioriteit zijn budget, capaciteit en eigenaar vastgelegd. Het bestuur beslist over tekorten en uitstel.'),
-    step('Maand 4–6','Maak prestaties op alle locaties vergelijkbaar','Locatiebeheerders en contractmanagers',
-      (deliveryGap?'Spreek met leveranciers en gebruikers af wanneer de dienstverlening voldoet. ':'Toets met gebruikers of de afgesproken kwaliteit wordt gehaald. ')+
-      'Registreer kosten, energiegebruik en keuringsbewijs op dezelfde manier. Bespreek afwijkingen maandelijks met de planners.',
-      'Voor elke belangrijke afwijking is een herstelactie afgesproken of ligt er een besluit over extra middelen.'),
-    step('Maand 7–12','Stuur bij en bereid de volgende begroting voor','Bestuur, vastgoed en financiën',
-      'Toets elk kwartaal de uitgaven aan de begroting. Volg het aandeel uitgesteld onderhoud en het aantal open herstelpunten. Beslis over investeringen en stel zo nodig de vastgoedstrategie bij.',
-      'De besluiten zijn verwerkt in de volgende begroting, het MJOP en de contractafspraken. De locaties weten wat er verandert.')
-  ];
+/* Each proposal explains a dependency. The measured scores stay unchanged.
+   Only themes with evidence at all three levels can set the order. */
+const choices=[
+ ['regie','Maak duidelijk wie beslist en wie uitvoert','Bestuur en vastgoedmanager',
+  'Zonder voldoende tijd en een duidelijk mandaat kunnen zelfs goedgekeurde plannen blijven liggen.',
+  'Leg het werk dat moet doorgaan naast de bezetting. Verdeel beslisruimte, uitvoering en vervanging. Laat het bestuur bij tekorten kiezen welk werk kan wachten.',
+  'Een taakverdeling met beschikbare uren, vervanging en een beslisser bij conflicten.',
+  'de inzet van mensen en bevoegdheden','het aandeel kerntaken met een eigenaar en vervanger'],
+ ['koers','Maak keuzes over de toekomst van de gebouwen','Bestuur en gebruikersvertegenwoordiging',
+  'Zonder een gedeeld beeld van de toekomstige ruimtebehoefte is moeilijk uit te leggen waarom de ene locatie voorrang krijgt.',
+  'Vergelijk de verwachte vraag met het huidige gebruik en de kosten. Leg per locatie vast wanneer behoud, aanpassing of afbouw past bij de doelen van de organisatie.',
+  'Een besluit per locatie met een termijn en de gevolgen voor het onderhoud.',
+  'de toekomstige functie van de gebouwen','het aandeel investeringen dat aansluit bij een locatiebesluit'],
+ ['begroting','Breng de financiële ruimte en verplichtingen samen','Controller en vastgoedmanager',
+  'Als verplichtingen en uitvoeringskosten buiten beeld blijven, kan de ruimte voor nieuwe investeringen te ruim worden ingeschat.',
+  'Vergelijk de uitgaven en lopende verplichtingen per locatie met de begroting. Leg tekorten en de gevolgen van uitstel voor aan de directie.',
+  'Een onderbouwd besluit over dekking, uitstel en de resterende investeringsruimte.',
+  'de financiële dekking','het verschil tussen de begroting en de verwachte eindkosten'],
+ ['begroting','Vertaal het MJOP naar een haalbaar jaarplan','Onderhoudsplanner en controller',
+  'Een meerjarenplan geeft pas richting aan de uitvoering als geld, capaciteit en toegang tot de gebouwen tegelijk beschikbaar zijn.',
+  'Toets het MJOP aan inspecties en het beoogde gebruik van de locaties. Bepaal met beheer welke maatregelen dit jaar nodig zijn en wat verantwoord kan wachten.',
+  'Een jaarplan met budget, beschikbare uren en een herbeoordelingsdatum voor uitgesteld werk.',
+  'de haalbaarheid van het onderhoudsplan','het aantal uitgestelde maatregelen zonder nieuw besluit'],
+ ['uitvoering','Maak zichtbaar wat op de locaties gebeurt','Vastgoedmanager en locatiebeheerders',
+  'Als locaties afwijkingen verschillend vastleggen, kan het bestuur lastig beoordelen of de begroting en de dienstverlening nog op elkaar aansluiten.',
+  'Vergelijk gepland en uitgevoerd werk met de kosten en de ervaringen van gebruikers. Spreek af wie afwijkingen beoordeelt en wanneer een besluit van de directie nodig is.',
+  'Een gedeeld overzicht van afwijkingen, gevolgen voor gebruikers en besluiten over herstel.',
+  'de resultaten op de locaties','het aantal open herstelpunten na de afgesproken termijn'],
+ ['regie','Organiseer gezamenlijke besluitvorming','Directie, vastgoed, financiën en gebruikers',
+  'Wanneer afdelingen afzonderlijk prioriteiten kiezen, kan de uitvoering vastlopen op tegengestelde afspraken over capaciteit en budget.',
+  'Vergelijk de prioriteiten van gebruikers, beheer en financiën. Spreek af wie conflicten beslecht en hoe locaties horen waarom een keuze is gemaakt.',
+  'Een gezamenlijke besluitenlijst met eigenaar, termijn en terugkoppeling naar de locaties.',
+  'de afstemming tussen afdelingen','de doorlooptijd van besluiten die meerdere afdelingen raken'],
+ ['begroting','Maak de gebouwgegevens betrouwbaar','Gegevensbeheerder en onderhoudsplanner',
+  'Als beheer en financiën van verschillende gegevens uitgaan, kunnen onderhoudstaken of kosten ontbreken of dubbel meetellen.',
+  'Vergelijk het gebouwenregister met inspecties, contracten en het MJOP. Los eerst verschillen op die de investeringskeuze of onderhoudsdekking veranderen.',
+  'Eén gecontroleerde registratie met een bron, beheerder en actualisatiedatum per locatie.',
+  'de betrouwbaarheid van de vastgoedgegevens','het aantal onverklaarde verschillen tussen register en MJOP'],
+ ['risico','Bepaal welke verplichtingen nu aandacht vragen','Vastgoedmanager en technisch beheer',
+  'Onduidelijkheid over verplichtingen kan gevolgen hebben voor gebruikers en beperkt de ruimte om werkzaamheden uit te stellen.',
+  'Controleer per locatie keuringsbewijzen, open herstelpunten en energiedoelen. Behandel urgente risico’s direct. Plan overige maatregelen samen met het onderhoud.',
+  'Een onderbouwde volgorde van maatregelen, met eigenaar en termijn per verplichting.',
+  'risico’s en verplichtingen','het aantal open herstelpunten waarvan de termijn is verstreken'],
+ ['uitvoering','Leg vast welke prestaties leveranciers leveren','Contractmanager en locatiebeheerders',
+  'Zonder duidelijke afspraken over de oplevering kan de organisatie moeilijk toetsen of betaald werk ook het gewenste resultaat heeft.',
+  'Vergelijk de contractafspraken met het onderhoudsplan en de prestaties op locatie. Wijs aan wie ontbrekend werk opvolgt en wie de oplevering aanvaardt.',
+  'Een overzicht van de afgesproken prestaties, de controle en het herstel bij afwijkingen.',
+  'de prestaties van leveranciers','het aandeel opdrachten met een gecontroleerde oplevering']
+];
+function rankThemes(r){
+  const order=[0,1,5,6,3,2,4,8,7];
+  const count=t=>t.list.filter(q=>q.value!==null&&q.value<=60).length;
+  return r.rows.filter(t=>trusted(t)&&count(t)>0)
+    .sort((a,b)=>a.mean-b.mean||count(b)-count(a)||order.indexOf(a.i)-order.indexOf(b.i));
 }
-
+function programme(selected){
+  const times=['Maand 1','Maand 2–3','Maand 4–6'];
+  const tasks=selected.map((t,i)=>{
+    const [,title,owner,,action,output]=choices[t.i];
+    const baseline=i===0?' Meet bij de start '+choices[t.i][7]+'.':'';
+    return step(times[i],title,owner,action+baseline,output);
+  });
+  const focus=choices[selected[0].i][6];
+  if(tasks.length===1)tasks.push(step(times[1],'Toets de aanpak met de betrokken teams','Vastgoedmanager, financiën en gebruikers',
+    'Pas de afspraken over '+focus+' toe op een actueel besluit. Vergelijk de verwachte kosten en inzet met wat het team daadwerkelijk nodig heeft.',
+    'Een getoetste werkwijze en een besluit over de benodigde middelen.'));
+  if(tasks.length===2)tasks.push(step(times[2],'Verwerk de afspraken in de bedrijfsvoering','Vastgoedmanager en teamleiders',
+    'Neem de besluiten op in het jaarplan en de werkafspraken van de betrokken teams. Laat de locaties terugmelden waar de afspraken nog niet uitvoerbaar zijn.',
+    'Een vastgesteld jaarplan met verantwoordelijken en een overlegmoment voor afwijkingen.'));
+  const indicator=choices[selected[0].i][7];
+  tasks.push(step('Maand 7–12','Beslis op basis van het effect op de locaties','Bestuur, vastgoed en financiën',
+    'Vergelijk '+indicator+' met de beginsituatie. Bespreek de gevolgen voor gebruikers en kosten. Stel waar nodig de prioriteiten voor het volgende jaar bij.',
+    'Een bestuursbesluit over wat doorgaat, wat verandert en welke middelen daarvoor beschikbaar zijn.'));
+  return tasks;
+}
 function completeEvidence(r){
   const missing=r.layers.filter(l=>!supported(l)).map(l=>l.name.toLowerCase());
   return {
@@ -302,28 +294,74 @@ function sustain(r){
   };
 }
 function develop(r){
-  const profile=contrast(r),route=priority(r,profile),start=entry[route];
-  const action={
-    regie:'Reserveer daarom eerst capaciteit voor de kerntaken en maak duidelijk wie bij schaarste beslist.',
-    risico:'Breng eerst de risico’s en verplichtingen in beeld voordat u de investeringsruimte verdeelt.',
-    begroting:'We adviseren de directie om de toekomstige ruimtebehoefte, de beschikbare capaciteit en het onderhoudsbudget samen te beoordelen.',
-    uitvoering:'Laat prestaties op de locaties beslissend zijn voor aanpassingen in planning en budget.',
-    koers:'Neem de toekomstige ruimtebehoefte als uitgangspunt voor de verdeling van capaciteit en geld.',
-    samenhang:'Beoordeel bij elke investering wat er voor gebruikers verandert en welke beheerlasten de organisatie aangaat.'
-  };
+  const ranked=rankThemes(r);
+  if(!ranked.length)return completeEvidence(r);
+  // Distinguish the weakest observed result from the best place to intervene.
+  // Evidence and a mandate can be prerequisites for a budget decision.
+  const vulnerable=ranked[0];
+  const sequence=[0,5,1,4,6,8,7,3,2];
+  const selected=ranked.slice(0,3).sort((a,b)=>sequence.indexOf(a.i)-sequence.indexOf(b.i));
+  if(selected.some(t=>t.i===7)&&[103,111,119].some(n=>low(r,n)))
+    selected.sort((a,b)=>Number(b.i===7)-Number(a.i===7));
+  const [first,second,third]=selected;
+  const [route,title,,reason,,,focus,indicator]=choices[first.i];
+  const strongest=r.rows.filter(trusted).reduce((a,b)=>a.mean>=b.mean?a:b);
+  const describe=t=>names[t.i]+' ('+percent(t.mean)+')';
+  const lowCells=vulnerable.layers.filter(l=>supported(l));
+  const weak=lowCells.slice().sort((a,b)=>a.mean-b.mean)[0];
+  const spread=lowCells.length?Math.max(...lowCells.map(rounded))-rounded(weak):0;
+  const isolated=vulnerable.list.filter(q=>q.value!==null&&q.value<=60).length===1;
+  const tied=ranked.filter(t=>rounded(t)===rounded(vulnerable));
+  const intro=isolated&&vulnerable.mean>80?
+    'Binnen '+describe(vulnerable)+' valt één antwoord op. Toets eerst of het om een uitzondering gaat voordat u de werkwijze breder verandert.':
+    tied.length>3?'Bij '+tied.length+' thema’s ligt de score op '+percent(vulnerable.mean)+'. Pak de onderlinge afhankelijkheden aan om te voorkomen dat teams tegelijk aan te veel verbeteringen werken.':
+    tied.length>1?'De scores voor '+list(tied.map(describe))+' zijn gelijk. Begin bij de afspraken die de andere verbeteringen mogelijk maken.':
+    strongest.mean>=80&&rounded(strongest)-rounded(vulnerable)>=10?
+    'Uw organisatie kan voortbouwen op '+describe(strongest)+'. De meeste ruimte voor verbetering ligt bij '+describe(vulnerable)+'.':
+    'De antwoorden wijzen vooral op ruimte voor verbetering bij '+describe(vulnerable)+'.';
+  const detail=spread>=10?' Binnen '+names[vulnerable.i]+' vraagt vooral het '+weak.name.toLowerCase()+'e niveau aandacht ('+percent(weak.mean)+').':'';
+  const nextAction=[
+    'Bepaal hoeveel tijd en beslisruimte het team nodig heeft',
+    'Bepaal welke gebouwen u op termijn nodig heeft',
+    'Laat het bestuur besluiten welk werk financiering krijgt en welk uitstel verantwoord is',
+    'Vertaal de uitkomsten naar een uitvoerbaar onderhoudsplan',
+    'Vergelijk het geplande werk met de resultaten per locatie',
+    'Spreek af hoe de afdelingen knelpunten oplossen',
+    'Controleer met beheer en financiën of de gebouwgegevens de praktijk juist weergeven',
+    'Breng de verplichtingen en de gevolgen van uitstel in kaart',
+    'Toets of leveranciers de afgesproken prestaties leveren'
+  ];
+  const handover=[
+    'Met een duidelijk mandaat kunnen de betrokken teams samen de volgende stap zetten.',
+    'De functie van elk gebouw bepaalt welke prestaties nodig zijn.',
+    'De beschikbare middelen bepalen wat dit jaar haalbaar is.',
+    'Het jaarplan maakt zichtbaar wat nog geen dekking heeft.',
+    'Gebruik verschillen tussen planning en realisatie om de onderliggende aannames te toetsen.',
+    'Gebruik het overleg om één afweging voor de hele organisatie te maken.',
+    'Met betrouwbare gegevens kan de directie de consequenties van uitstel afwegen.',
+    'Maak eerst ruimte voor verplichtingen die geen uitstel dulden.',
+    'Wat buiten de contracten valt, moet de organisatie zelf regelen.'
+  ];
+  const link=second?
+    (first.i===4&&second.i===6?'Gebruik het overleg tussen beheer en financiën om verschillen tussen planning en uitvoering te verklaren. Controleer daarbij of de gebouwgegevens volledig zijn.':
+      handover[first.i]+' '+nextAction[second.i]+'.')+
+    (third?' '+nextAction[third.i]+'.':''):
+    'Toets met de betrokken teams waar de huidige werkwijze tekortschiet en welke aanpassing haalbaar is.';
+  const agenda=selected.map(t=>describe(t));
+  const guard='Begin bij '+agenda[0]+(second?', daarna volgt '+agenda[1]:'')+(third?' en vervolgens '+agenda[2]:'')+'. '+
+    'Toets deze volgorde aan de gevolgen voor gebruikers en de beschikbare capaciteit. Beoordeel urgente risico’s direct.';
   return {
-    type:'verbeteren',route,title:profile.label||broad[band(r.mean)],
-    decision:profile.text+' '+action[route],
-    guard:start.reason,steps:programme(r,route),
-    measure:'Een gezonde vastgoedorganisatie kan uitleggen waarom zij geld en mensen zo verdeelt. Locaties weten wat ze moeten leveren en het bestuur ziet welke resultaten aanleiding geven om bij te sturen.',
-    follow:'Herhaal het Kompas na twaalf maanden met dezelfde afbakening. Vergelijk ook de kosten, het uitgestelde onderhoud en de resultaten voor gebruikers met de beginsituatie.',
-    issue:start.issue
+    type:'verbeteren',route,title,decision:intro+detail+(first.i!==vulnerable.i?' Begin bij '+focus+' ('+percent(first.mean)+'). ':' ')+reason+' '+link,
+    guard,steps:programme(selected),
+    measure:'Volg '+indicator+'. Spreek vooraf een streefwaarde af en controleer met de locaties of de verandering ook voor gebruikers werkt.',
+    follow:'Herhaal de scan na twaalf maanden met dezelfde afbakening. Vergelijk de uitkomst met de beginwaarde, de kosten en de ervaringen van gebruikers.',
+    issue:'Welke afspraken over '+focus+' zijn nu nodig en wie kan daarover besluiten?'
   };
 }
 export function buildAdvice(r){
   const relevant=r.rows.filter(t=>t.excluded<t.total);
   const sparse=!supported(r)||r.layers.some(l=>!supported(l))||relevant.some(t=>t.num<(t.total-t.excluded)/2);
-  const limited=sparse||links.some(({ids})=>ids.every(id=>!trusted(r.rows[id])))||
+  const limited=sparse||(r.gaps.length>0&&!rankThemes(r).length)||links.some(({ids})=>ids.every(id=>!trusted(r.rows[id])))||
     (r.gaps.length>0&&r.gaps.every(q=>!supported(r.rows[q.theme.i])));
   const a=limited?completeEvidence(r):r.gaps.length?develop(r):sustain(r);
   const body=sections(r,!r.gaps.length);
