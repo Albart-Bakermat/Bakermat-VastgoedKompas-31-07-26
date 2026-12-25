@@ -348,7 +348,7 @@ function develop(r){
     (third?' '+nextAction[third.i]+'.':''):
     'Toets met de betrokken teams waar de huidige werkwijze tekortschiet en welke aanpassing haalbaar is.';
   const agenda=selected.map(t=>describe(t));
-  const guard='Begin bij '+agenda[0]+(second?', daarna volgt '+agenda[1]:'')+(third?' en vervolgens '+agenda[2]:'')+'. '+
+  const guard='Begin bij '+agenda[0]+'. '+(second?'Richt u daarna op '+agenda[1]+(third?' en vervolgens op '+agenda[2]:'')+'. ':'')+
     'Toets deze volgorde aan de gevolgen voor gebruikers en de beschikbare capaciteit. Beoordeel urgente risico’s direct.';
   return {
     type:'verbeteren',route,title,decision:intro+detail+(first.i!==vulnerable.i?' Begin bij '+focus+' ('+percent(first.mean)+'). ':' ')+reason+' '+link,
