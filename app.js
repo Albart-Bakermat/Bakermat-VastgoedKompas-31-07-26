@@ -1,5 +1,5 @@
 import {planningRows,integratedPlan} from './advies.js';
-import {VERSION, codes, questions, themes, analyse, cleanAnswers, labelOf, percent, example} from './model.js';
+import {VERSION, codes, questions, themes, analyse, cleanAnswers, labelOf, percent, publicExample} from './model.js';
 import {method,layers,calculation} from './methodiek.js';
 import {assetflow,methodDetails,introduction,health,levelProfile,themeProfile,advice,management,development} from './rapport.js';
 import {icon} from './assets/icons.js';
@@ -28,7 +28,7 @@ function save(){
 const active=()=>sample?fixture:mine;
 const stats=()=>{
   const s=active(),r=analyse(s.answers);
-  if(!sample&&s.ai)r.plan=integratedPlan(r.plan,s.ai.parts);
+  if(s.ai)r.plan=integratedPlan(r.plan,s.ai.parts);
   return r;
 };
 function jumpTop(){
@@ -204,7 +204,7 @@ function signal(q,full=false){
 }
 let aiBusy=null;
 function aiCard(r,s){
-  if(sample)return '<div id="aiExample" hidden class="note no-print">Na uw eigen scan kunt u de toelichting en beslisvragen met AI in uw advies laten verwerken. Dit voorbeeld gebruikt geen AI.</div>';
+  if(sample)return '';
   if(s.ai?.parts?.length===5){
     return `<div id="aiPanel" class="note"><span role="status">Uw eindadvies en stappenplan zijn opgesteld met hulp van AI. Toets de aannames met uw team.</span>
       <span class="no-print">${button('clearAI','Terug naar het basisadvies','plain')}</span></div>`;
@@ -216,7 +216,7 @@ function aiCard(r,s){
     <div class="actions">${button('askAI','Geef toestemming en verwerk AI in mijn advies','soft','',aiBusy===s?'disabled':'')}</div><p id="aiStatus" role="status">${aiBusy===s?'Analyse wordt gemaakt…':''}</p></section>`;
 }
 async function showAI(){
-  const panel=$('aiExample')||$('aiPanel');
+  const panel=$('aiPanel');
   if(!panel?.hidden)return;
   try{
     const response=await fetch('/api/ai-report',{cache:'no-store'});
@@ -253,7 +253,7 @@ function dashboard(r,report=false){
   return `<div class="printinfo">Bakermat VastgoedKompas · ${VERSION}</div>`+heading(headingText,desc,more)+`
   <div class="stack">
     ${report?'<div id="pdfReady" class="note no-print" role="status" hidden></div>':''}
-    ${sample?'<div class="note no-print">Wijzig een antwoord om te zien hoe de score en het advies veranderen. Uw eigen scan blijft apart.</div>':''}
+    ${sample?`<div class="note no-print">${s.ai?'In dit fictieve voorbeeld zijn de toelichting en beslisvragen met hulp van AI verwerkt in het advies. Wijzigt u een antwoord, dan ziet u het opnieuw berekende basisadvies.':'U bekijkt het basisadvies met uw wijzigingen. Uw eigen scan blijft apart.'}</div>`:''}
     ${report&&!sample?`<div class="note no-print">${s.sent===s.revision?'Deze versie is gedeeld met Bakermat.':r.num?'Kies ‘Rapport delen’ om de antwoorden en het resultaat met Bakermat te delen. Uw notities en uitgangspunten blijven in dit tabblad.':'Kies minstens één inhoudelijk antwoord (A t/m E) om een rapport te maken.'}</div>`:''}
     ${report&&r.num?aiCard(r,s)+management(r)+development(r)+advice(r)+`<div class="report-break"><h2>Onderbouwing van uw advies</h2><p>Bekijk de berekening en de opdrachten per thema op strategisch, tactisch en operationeel niveau.</p></div>`:''}
     ${health(r)}
@@ -506,7 +506,7 @@ function handle(act,el){
     }
     case 'about':return overview(i);
     case 'start':dialog.close();return start(i);
-    case 'example':sample=true;fixture=example();current=0;return go('report');
+    case 'example':sample=true;fixture=publicExample();current=0;return go('report');
     case 'q':current=i;return go('scan');
     case 'theme':{
       const t=stats().rows[i];current=(t.list.find(q=>!q.code)||t.list[0]).i;return go('scan');

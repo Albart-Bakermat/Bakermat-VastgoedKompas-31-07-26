@@ -117,3 +117,21 @@ export function example(){
     scope:'De Waterlinie · zorglocatie',goal:'Houd in 2032 voldoende zorgplaatsen beschikbaar tijdens de renovatie.',policy:'De locatie blijft in gebruik tijdens het onderhoud.',need:'In 2032 zijn naar verwachting 96 plaatsen nodig. Nu zijn er 88.',risk:'Bij uitval van lift L-02 zijn twee verdiepingen minder goed bereikbaar.',maintenance:'Stem de vervanging van lift L-02 af op het renovatieplan.',energy:'Vergelijk isolatie tijdens het dakonderhoud met een aparte ingreep.',finance:'Vergelijk de varianten met hetzelfde prijspeil en dezelfde btw-basis.',choice:'Vergelijk voortzetting met gefaseerde renovatie en tijdelijke uitwijk.',responsible:'Portefeuillemanager',source:'Fictief locatieplan, versie 2',period:'2025',process:'Actualisatie MJOP',volume:'120',unit:'maatregelen',hours:'48',rate:'65',budget:'420000',basis:'2025, exclusief btw',baselineSource:'Fictieve urenstaat en begroting, v1',baselineOwner:'Controller'
   },notes:{}};
 }
+
+// Fixed, fictional demonstration. Opening the example never calls an AI service.
+export function publicExample(){
+  const patterns=['BCCBC','ABABB','CCDCC','BCBCC','CDDCD','ABBBB','DCDCD','BBBCB','BBCBC'];
+  const answers=questions.map(({i,theme})=>patterns[theme.i][i%5]);
+  return {
+    contact:{naam:'Voorbeeld',email:'',organisatie:'Stichting Testhof (fictief)'},
+    date:'2026-12-25T10:00:00.000Z',answers,revision:0,notes:{},
+    context:{scope:'Stichting Testhof · zorglocaties',goal:'Stem het onderhoud af op de behoeften van gebruikers en de beschikbare middelen.',source:'Fictief voorbeeld'},
+    ai:{parts:[
+      "De eerste maatregel is cruciaal omdat het inzicht biedt in afwijkingen en gevolgen voor gebruikers. Dit overzicht is noodzakelijk voor de betrouwbaarheid van de gebouwgegevens in de volgende maanden, wat betere besluitvorming ondersteunt.",
+      "De zwakste thema’s zijn processen & uitvoering en vastgoedgegevens. Dit kan leiden tot inefficiënte processen en onbetrouwbare informatie, wat extra kosten en ontevreden gebruikers met zich meebrengt.",
+      "Welke verschillen tussen het gebouwenregister en de inspecties veranderen uw onderhoudsbudget of investeringskeuze?",
+      "Voor welk onderhoud maakt u nu geld vrij en welk uitstel is verantwoord voor de gebruikers?",
+      "Hoeveel herstelpunten staan nog te lang open en welke locaties krijgen volgend jaar voorrang?"
+]}
+  };
+}
