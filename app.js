@@ -1,4 +1,4 @@
-import {planningRows} from './advies.js';
+import {planningRows,integratedPlan} from './advies.js';
 import {VERSION, codes, questions, themes, analyse, cleanAnswers, labelOf, percent, example} from './model.js';
 import {method,layers,calculation} from './methodiek.js';
 import {assetflow,methodDetails,introduction,health,levelProfile,themeProfile,advice,management,development} from './rapport.js';
@@ -26,7 +26,11 @@ function save(){
   try{sessionStorage.setItem(key,JSON.stringify(mine))}catch{storageOK=false}
 }
 const active=()=>sample?fixture:mine;
-const stats=()=>analyse(active().answers);
+const stats=()=>{
+  const s=active(),r=analyse(s.answers);
+  if(!sample&&s.ai)r.plan=integratedPlan(r.plan,s.ai.parts);
+  return r;
+};
 function jumpTop(){
   if(inFrame)document.documentElement.scrollIntoView({block:'start',behavior:'instant'});
   else window.scrollTo(0,0);
@@ -200,20 +204,16 @@ function signal(q,full=false){
 }
 let aiBusy=null;
 function aiCard(r,s){
-  if(sample)return '<div id="aiExample" hidden class="note no-print">Na uw eigen scan kunt u een aanvullende AI-analyse aanvragen. Dit voorbeeld gebruikt geen AI.</div>';
+  if(sample)return '<div id="aiExample" hidden class="note no-print">Na uw eigen scan kunt u de toelichting en beslisvragen met AI in uw advies laten verwerken. Dit voorbeeld gebruikt geen AI.</div>';
   if(s.ai?.parts?.length===5){
-    const labels=['Bestuurlijk advies','Samenhang en risico’s','Binnen 3 maanden','Binnen 6 maanden','Binnen 12 maanden'];
-    return `<section class="card" id="aiPanel"><div class="overline">Aanvullende AI-analyse</div><h2>Van besluit naar uitvoering</h2>
-      <p>Bespreek deze AI-interpretatie met uw team. Controleer de aannames voordat u besluiten neemt. Uw scores en prioriteiten blijven leidend.</p>
-      ${labels.map((l,i)=>'<h3>'+l+'</h3><p>'+esc(s.ai.parts[i])+'</p>').join('')}
-      <p class="note no-print">Beide pdf’s bevatten deze aanvulling. Bij wijziging van een antwoord vervalt de analyse.</p>
-      <div class="actions no-print">${button('pdfShort','Advies met AI-analyse','primary','FileDown')}${button('clearAI','AI-analyse verwijderen','soft')}</div></section>`;
+    return `<div id="aiPanel" class="note"><span role="status">Uw eindadvies en stappenplan zijn opgesteld met hulp van AI. Toets de aannames met uw team.</span>
+      <span class="no-print">${button('clearAI','Terug naar het basisadvies','plain')}</span></div>`;
   }
   if(r.open||r.plan.limited||r.rows.some(t=>!t.num))return '';
-  return `<section id="aiPanel" class="card no-print" hidden><div class="overline">Optioneel</div><h2>Wat betekenen de resultaten voor uw organisatie?</h2>
-    <p>Laat AI de samenhang tussen de negen thema’s toelichten. U krijgt een bestuurlijk advies en concrete beslismomenten na 3, 6 en 12 maanden.</p>
+  return `<section id="aiPanel" class="card no-print" hidden><div class="overline">Optioneel</div><h2>Verdiep uw eindadvies en stappenplan</h2>
+    <p>Laat AI in uw eindadvies uitleggen welke risico’s voorrang vragen en waarom. Uw stappenplan krijgt beslisvragen voor maand 3, 6 en 12. Uw scores, acties en planning blijven gelijk.</p>
     <p>Met de knop hieronder geeft u toestemming om uw samengevatte scores en standaardadvies door OpenAI te laten analyseren. Naam, organisatie, contactgegevens, losse antwoorden en notities gaan niet naar OpenAI. U kunt het gewone rapport zonder AI downloaden.</p>
-    <div class="actions">${button('askAI','Geef toestemming en maak AI-analyse','soft','',aiBusy===s?'disabled':'')}</div><p id="aiStatus" role="status">${aiBusy===s?'Analyse wordt gemaakt…':''}</p></section>`;
+    <div class="actions">${button('askAI','Geef toestemming en verwerk AI in mijn advies','soft','',aiBusy===s?'disabled':'')}</div><p id="aiStatus" role="status">${aiBusy===s?'Analyse wordt gemaakt…':''}</p></section>`;
 }
 async function showAI(){
   const panel=$('aiExample')||$('aiPanel');
@@ -249,13 +249,13 @@ function dashboard(r,report=false){
   const s=active();
   const headingText=report?(!r.num?'Uw rapport':r.plan.limited?'Voorlopig advies':'Uw eindadvies'):'Gezondheid van uw vastgoedorganisatie';
   const desc=[sample?'Voorbeeldrapport · fictief':'Zelfbeoordeling',s.contact.organisatie,date(s.date)].filter(Boolean).join(' · ');
-  const more=report?`<div class="actions">${button('pdfShort',s.ai?'Advies met AI-analyse':'Advies (3 pagina’s)','primary','FileDown',r.num?'':'disabled')}${button('pdf','Volledig rapport','soft','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
+  const more=report?`<div class="actions">${button('pdfShort','Advies (3 pagina’s)','primary','FileDown',r.num?'':'disabled')}${button('pdf','Volledig rapport','soft','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
   return `<div class="printinfo">Bakermat VastgoedKompas · ${VERSION}</div>`+heading(headingText,desc,more)+`
   <div class="stack">
     ${report?'<div id="pdfReady" class="note no-print" role="status" hidden></div>':''}
     ${sample?'<div class="note no-print">Wijzig een antwoord om te zien hoe de score en het advies veranderen. Uw eigen scan blijft apart.</div>':''}
     ${report&&!sample?`<div class="note no-print">${s.sent===s.revision?'Deze versie is gedeeld met Bakermat.':r.num?'Kies ‘Rapport delen’ om de antwoorden en het resultaat met Bakermat te delen. Uw notities en uitgangspunten blijven in dit tabblad.':'Kies minstens één inhoudelijk antwoord (A t/m E) om een rapport te maken.'}</div>`:''}
-    ${report&&r.num?management(r)+development(r)+advice(r)+aiCard(r,s)+`<div class="report-break"><h2>Onderbouwing van uw advies</h2><p>Bekijk de berekening en de opdrachten per thema op strategisch, tactisch en operationeel niveau.</p></div>`:''}
+    ${report&&r.num?aiCard(r,s)+management(r)+development(r)+advice(r)+`<div class="report-break"><h2>Onderbouwing van uw advies</h2><p>Bekijk de berekening en de opdrachten per thema op strategisch, tactisch en operationeel niveau.</p></div>`:''}
     ${health(r)}
     ${r.verification.length?`<div class="note warn"><strong>Onderbouwing van de controles</strong><p>${r.plan.check}</p>
       <div class="actions">${r.verification.map(q=>button('q:'+q.i,({103:'Certificaten',111:'Energieverplichtingen',119:'Keuringsbewijs'})[q.n]+' · vraag '+q.n)).join('')}</div></div>`:''}
@@ -395,7 +395,7 @@ function askSend(){
   if(sample||!mine||sending||!stats().num)return;
   const r=stats();
   modal(mine.sent===mine.revision?'Opnieuw delen met Bakermat':'Rapport delen met Bakermat',`<p>${esc(r.intro)}</p>
-    <p>Bakermat ontvangt uw naam, e-mailadres, organisatie, de gekozen antwoorden en de analyse.${mine.ai?' De pdf bevat ook de AI-analyse.':''} Uw eigen notities en het werkblad met uitgangspunten blijven in dit tabblad. AssetFlow ontvangt geen gegevens.</p>
+    <p>Bakermat ontvangt uw naam, e-mailadres, organisatie, de gekozen antwoorden en de analyse.${mine.ai?' Het advies in de pdf is met hulp van AI opgesteld.':''} Uw eigen notities en het werkblad met uitgangspunten blijven in dit tabblad. AssetFlow ontvangt geen gegevens.</p>
     ${r.partial?'<p class="note warn">Dit is een deelresultaat. U kunt eerst terug naar de open vragen.</p>':''}
     <div class="error" role="alert"></div><div class="actions">${button('confirmSend','Verstuur rapport','primary','Send')}${button('close','Annuleren')}</div>`);
 }

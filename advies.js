@@ -384,3 +384,21 @@ export function planningRows(a){
   rows.push(['Evaluatie',a.limited?'Na de werksessies':'Na 12 maanden','Herbeoordeling','Bestuur en vastgoedmanager',a.follow,a.measure,'','','','','']);
   return rows;
 }
+
+
+// Apply the same reading to the web report, both PDFs and the editable plan.
+// Existing signed reports include repeated actions before their questions.
+export function integratedPlan(plan,parts){
+  if(plan.limited||!Array.isArray(parts)||parts.length!==5||
+    !parts.every(t=>typeof t==='string'&&t.length<=480&&!/[<>\x00-\x1f]/u.test(t)))return plan;
+  const [why,risk,quarter,half,year]=parts;
+  const previous=quarter.startsWith('Maand 1');
+  const decision=(part,step)=>{
+    const prefix=step.owner+' – '+step.action.split('. ')[0].replace(/\.$/,'')+'. ';
+    if(part.startsWith(prefix))return part.slice(prefix.length);
+    return previous?'':part;
+  };
+  const prompts=['',previous?'':quarter,decision(half,plan.steps[2]),decision(year,plan.steps[3])];
+  return {...plan,decision:risk+' '+why,
+    steps:plan.steps.map((step,i)=>prompts[i]?{...step,output:step.output+' '+prompts[i]}:step)};
+}

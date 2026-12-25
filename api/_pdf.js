@@ -1,4 +1,5 @@
-import {headings,verified} from './_ai.js';
+import {integratedPlan} from '../advies.js';
+import {verified} from './_ai.js';
 import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
 import {analyse,themes,DEMO,CONTACT,percent,assetIntro,assetUse} from '../model.js';
 import {band,scale,lights,lightOf,layers,method,labelOf,points,calculation,coverage,scoreStatus} from '../methodiek.js';
@@ -87,10 +88,11 @@ export async function createResultPdf(data,{beknopt=false}={}){
   }
   let y=0;
   if(r){
-    const a=r.plan, active=band(r.mean);
+    const parts=verified(data.keuzes,data.ai);
+    const a=integratedPlan(r.plan,parts), active=band(r.mean);
     const heading=a.limited?'Voorlopig advies voor uw vastgoedorganisatie':'Eindadvies voor uw vastgoedorganisatie';
     title('01   /   Advies',heading);
-    text([data.voorbeeld?'Fictief voorbeeld':'Zelfbeoordeling',data.organisatie,when].filter(Boolean).join('   /   '),M,130,10.5,normal,muted);
+    text([data.voorbeeld?'Fictief voorbeeld':'Zelfbeoordeling',data.organisatie,when,parts?'Met hulp van AI':''].filter(Boolean).join('   /   '),M,130,10.5,normal,muted);
     box(M,149,width,103,shade(r.mean));box(M,149,5,103,tint(r.mean));
     text('GEZONDHEIDSSCORE',M+15,170,8.5,bold,muted);
     text(percent(r.mean),M+14,211,37,bold,ink,117);
@@ -156,7 +158,7 @@ export async function createResultPdf(data,{beknopt=false}={}){
     box(M,694,width,60,paper);
     text(a.limited?'Na de werksessies':'Toets het effect',M+13,711,11.2,bold,forest);
     para(a.follow,M+13,728,width-26,10.1,normal,ink,13);
-    text('De planning en rollen zijn een voorstel. Stem ze af op de risico’s en de beschikbare capaciteit.',M,774,9.6,normal,muted);
+    text(parts?'Advies met hulp van AI. Toets de aannames, planning en rollen met uw team.':'De planning en rollen zijn een voorstel. Stem ze af op de risico’s en de beschikbare capaciteit.',M,774,9.6,normal,muted);
 
     title('03   /   Vervolgafspraak','Wat betekent uw gezondheidsniveau?');
     text(calculation(r)+'    /    '+coverage(r)+'    /    '+scoreStatus(r),M,131,10.3,bold,muted);
@@ -179,21 +181,9 @@ export async function createResultPdf(data,{beknopt=false}={}){
     link('Maak een afspraak met Bakermat Vastgoedmanagement',CONTACT,M,700,320);
     text('www.bakermatvm.nl/contact    /    info@bakermatvm.nl    /    06 43 01 33 27',M,743,10,bold,forest);
     para('Via het contactformulier vraagt u een gesprek aan over de vraag hierboven. U bepaalt zelf welke informatie u deelt. Uw rapport wordt niet automatisch meegestuurd.',M,763,width,9.6,normal,muted,12.5);
-    const parts=verified(data.keuzes,data.ai);
-    if(parts){
-      title('AI-analyse','Van besluit naar uitvoering','Aanvulling op uw zelfbeoordeling, gemaakt met AI. Bespreek de aannames met uw team. De berekende scores en prioriteiten blijven leidend.');
-      y=185;
-      parts.forEach((part,i)=>{
-        if(y+lines(part,width,10.5).length*14+40>774){newPage('AI-analyse');y=107}
-        text(headings[i],M,y,13,bold,forest);
-        y=para(part,M,y+21,width,10.5,normal,ink,14)+22;
-      });
-    }
-    // Resolve the index after laying out the optional AI pages.
     const lastPage=page;
     page=cover;
     const index=['02  Stappenplan','03  Gezondheidsniveaus en vervolgafspraak'];
-    if(parts)index.push('04  AI-analyse');
     if(!beknopt)index.push(String(pdf.getPageCount()+1).padStart(2,'0')+'  Onderbouwing');
     text(index.join('    /    '),M,780,9.2,bold,forest);
     page=lastPage;

@@ -8,21 +8,20 @@ function aggregate(r){
     advies:r.plan.decision,volgorde:r.plan.guard,controle:r.plan.check,
     fasen:r.plan.steps.map(({when,title,owner,action,output})=>({when,title,owner,action,output}))};
 }
-const fields=['bestuur','samenhang','verdieping','borging'];
-const instruction=`Schrijf een kort advies voor de directie op basis van deze VastgoedKompas-zelfscan. Spreek de lezer aan met u. Gebruik gewone Nederlandse woorden en actieve zinnen. Geen jargon zoals mitigeren, transparantie versterken of zichtbaarheid verhogen. Geen opsomming, percentages, koppen of labels. Formuleer vermoedens als risico. Verzin geen feiten, cijfers of verplichtingen. De tijdvakken, acties en verantwoordelijken worden letterlijk uit het stappenplan toegevoegd. Verander de volgorde niet en wijs zelf geen taken toe.
-bestuur (maximaal 50 woorden): leg concreet uit waarom fase 1 aan fase 2 voorafgaat, ook bij gelijke scores. Gebruik de vorm "Begin met ... . Pas als ... , kunt u ... . Zo voorkomt u dat ... ." Benoem welke informatie de eerste stap oplevert, hoe de tweede stap die gebruikt en welke verkeerde beslissing daardoor minder waarschijnlijk wordt. Vermijd algemeenheden.
-samenhang (maximaal 45 woorden): leg het verband tussen een sterke kant en de voornaamste kwetsbaarheid van deze organisatie. Benoem wat dit kan betekenen voor de uitvoering, gebruikers of kosten. Bij goede resultaten gaat het om behoud en toetsing. Benoem urgente controles direct indien aangegeven.
-verdieping: geef één concrete beslisvraag voor na de derde fase. Wat moet de directie op grond van het resultaat besluiten? Maximaal 22 woorden. Eindig met een vraagteken.
-borging: geef één meetbare evaluatievraag voor na de vierde fase. Verbind de nulmeting met de volgende jaarplanning. Maximaal 24 woorden. Eindig met een vraagteken.`;
-
-// Preserve the exact owners and action sequence from the scored plan.
-function reportParts(obj,steps){
-  const [board,link,third,last]=fields.map(k=>typeof obj[k]==='string'?obj[k].replace(/\s+/gu,' ').trim():'');
-  if(![third,last].every(t=>t.length>=15))return null;
-  const task=s=>s.owner+' – '+s.action.split('. ')[0].replace(/\.$/,'')+'.';
-  const start=steps.slice(0,2).map(s=>s.when+' · '+task(s)).join(' ');
-  const decision=(s,q)=>task(s)+' '+q;
-  return [board,link,start,decision(steps[2],third),decision(steps[3],last)];
+const fields=['volgorde','risico','kwartaal','halfjaar','jaar'];
+const instruction=`U schrijft uitsluitend tekstfragmenten voor één samenhangend eindadvies en stappenplan van het VastgoedKompas. Gebruik alleen de aangeleverde zelfscan. Geen zelfstandig rapport, inleiding, koppen, herhaling van acties of slotadvies. Geef geen nieuw oordeel over scores of naleving. Wijzig nooit prioriteiten, maatregelen, rollen, tijdvakken of beoogde resultaten. Verzin geen feiten, cijfers of oorzaken. Formuleer mogelijke gevolgen als risico. Schrijf in verzorgd, concreet Nederlands met u, zonder jargon, percentages of opsommingen.
+Op de eerste pagina vormen risico en volgorde samen één alinea, in die volgorde. Laat de tweede tekst logisch aansluiten op de eerste.
+risico (maximaal 35 woorden): beschrijf de huidige situatie aan de hand van de samenhang tussen relevante thema’s. Benoem wat een verschil tussen strategie, planning en uitvoering kan betekenen voor kosten of gebruikers. Respecteer onzekerheden. Bij sterke resultaten gaat het om behoud.
+volgorde (maximaal 40 woorden): onderbouw waarom de eerste maatregel voorgaat, ook bij gelijke scores. Benoem precies hoe het resultaat van maand 1 nodig is voor maand 2 en 3 en welk besluit daarmee beter onderbouwd wordt. Gebruik de gegeven prioriteiten.
+De vier fasen staan al met verantwoordelijke, actie en resultaat in het rapport. Vul uitsluitend de volgende drie beslisvragen aan. Geef per veld één korte, open vraag van maximaal 18 woorden die direct op het genoemde resultaat aansluit. Geen tijdsaanduidingen, antwoorden of nieuwe opdrachten.
+kwartaal: welke keuze is na fase twee mogelijk met de uitkomsten van fase één en twee?
+halfjaar: welke beslissing volgt uit het resultaat van fase drie?
+jaar: wat laat de vergelijking met de beginsituatie zien voor de planning van volgend jaar?`;
+function reportParts(obj){
+  const values=fields.map(k=>typeof obj[k]==='string'?obj[k].replace(/\s+/gu,' ').trim():'');
+  if(values.slice(2).some(q=>!q.endsWith('?')||q.length>200))return null;
+  if(values[0].length+values[1].length>680)return null;
+  return values;
 }
 const schema={type:'object',additionalProperties:false,required:fields,properties:Object.fromEntries(fields.map(k=>[k,{type:'string'}]))};
 // Per-instance burst protection. Use platform limits for a deployment-wide budget.
@@ -62,7 +61,7 @@ export default async function handler(req,res){
     const choice=(await response.json()).choices?.[0];
     if(choice?.finish_reason!=='stop'||choice.message.refusal)return stop(502);
     const obj=JSON.parse(choice.message.content);
-    const parts=reportParts(obj,r.plan.steps);
+    const parts=reportParts(obj);
     if(!valid(parts))return stop(502);
     return res.status(200).json({ok:true,ai:{parts,tag:signed(b.keuzes,parts)}});
   }catch{return stop(503)}
