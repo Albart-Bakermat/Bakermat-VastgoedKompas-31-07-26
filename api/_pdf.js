@@ -92,7 +92,7 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
     const a=integratedPlan(r.plan,parts), active=band(r.mean);
     const heading=a.limited?'Voorlopig advies voor uw vastgoedorganisatie':'Eindadvies voor uw vastgoedorganisatie';
     title('01   /   Advies',heading);
-    text([data.voorbeeld?'Fictief voorbeeld':'Zelfbeoordeling',data.organisatie,when,parts?'Met hulp van AI':''].filter(Boolean).join('   /   '),M,130,10.5,normal,muted);
+    text([data.voorbeeld?'Fictief voorbeeld':'Zelfbeoordeling',data.organisatie,when].filter(Boolean).join('   /   '),M,130,10.5,normal,muted);
     box(M,149,width,103,shade(r.mean));box(M,149,5,103,tint(r.mean));
     text('GEZONDHEIDSSCORE',M+15,170,8.5,bold,muted);
     text(percent(r.mean),M+14,211,37,bold,ink,117);
@@ -158,7 +158,7 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
     box(M,694,width,60,paper);
     text(a.limited?'Na de werksessies':'Toets het effect',M+13,711,11.2,bold,forest);
     para(a.follow,M+13,728,width-26,10.1,normal,ink,13);
-    text(parts?'Advies met hulp van AI. Toets de aannames, planning en rollen met uw team.':'De planning en rollen zijn een voorstel. Stem ze af op de risico’s en de beschikbare capaciteit.',M,774,9.6,normal,muted);
+    text(parts?'Toets de aannames, planning en rollen met uw team.':'De planning en rollen zijn een voorstel. Stem ze af op de risico’s en de beschikbare capaciteit.',M,774,9.6,normal,muted);
 
     title('03   /   Vervolgafspraak','Wat betekent uw gezondheidsniveau?');
     text(calculation(r)+'    /    '+coverage(r)+'    /    '+scoreStatus(r),M,131,10.3,bold,muted);
