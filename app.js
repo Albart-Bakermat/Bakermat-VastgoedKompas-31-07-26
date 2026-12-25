@@ -198,17 +198,64 @@ function signal(q,full=false){
       ${active().notes[q.i]?`<p class="note wraptext">${esc(active().notes[q.i])}</p>`:''}`:''}
     <div class="splitline"><small>Voorstel · ${esc(q.owner)}</small>${button('q:'+q.i,'Bekijk vraag','plain')}</div></div>`;
 }
+let aiBusy=null;
+function aiCard(r,s){
+  if(sample)return '<div id="aiExample" hidden class="note no-print">Na uw eigen scan kunt u een aanvullende AI-analyse aanvragen. Dit voorbeeld gebruikt geen AI.</div>';
+  if(s.ai?.parts?.length===5){
+    const labels=['Bestuurlijk advies','Samenhang en risico’s','Binnen 3 maanden','Binnen 6 maanden','Binnen 12 maanden'];
+    return `<section class="card" id="aiPanel"><div class="overline">Aanvullende AI-analyse</div><h2>Van besluit naar uitvoering</h2>
+      <p>Bespreek deze AI-interpretatie met uw team. Controleer de aannames voordat u besluiten neemt. Uw scores en prioriteiten blijven leidend.</p>
+      ${labels.map((l,i)=>'<h3>'+l+'</h3><p>'+esc(s.ai.parts[i])+'</p>').join('')}
+      <p class="note no-print">Beide pdf’s bevatten deze aanvulling. Bij wijziging van een antwoord vervalt de analyse.</p>
+      <div class="actions no-print">${button('pdfShort','Advies met AI-analyse','primary','FileDown')}${button('clearAI','AI-analyse verwijderen','soft')}</div></section>`;
+  }
+  if(r.open||r.plan.limited||r.rows.some(t=>!t.num))return '';
+  return `<section id="aiPanel" class="card no-print" hidden><div class="overline">Optioneel</div><h2>Wat betekenen de resultaten voor uw organisatie?</h2>
+    <p>Laat AI de samenhang tussen de negen thema’s toelichten. U krijgt een bestuurlijk advies en concrete beslismomenten na 3, 6 en 12 maanden.</p>
+    <p>Met de knop hieronder geeft u toestemming om uw samengevatte scores en standaardadvies door OpenAI te laten analyseren. Naam, organisatie, contactgegevens, losse antwoorden en notities gaan niet naar OpenAI. U kunt het gewone rapport zonder AI downloaden.</p>
+    <div class="actions">${button('askAI','Geef toestemming en maak AI-analyse','soft','',aiBusy===s?'disabled':'')}</div><p id="aiStatus" role="status">${aiBusy===s?'Analyse wordt gemaakt…':''}</p></section>`;
+}
+async function showAI(){
+  const panel=$('aiExample')||$('aiPanel');
+  if(!panel?.hidden)return;
+  try{
+    const response=await fetch('/api/ai-report',{cache:'no-store'});
+    if(response.ok&&(await response.json()).enabled===true)panel.hidden=false;
+  }catch{}
+}
+async function askAI(el){
+  const s=mine;
+  if(sample||!s||aiBusy||s.ai||page!=='report')return;
+  const revision=s.revision;
+  aiBusy=s;el.disabled=true;
+  $('aiStatus').textContent='Analyse wordt gemaakt…';
+  try{
+    const {ai}=await send('ai-report',{versie:VERSION,keuzes:s.answers,toestemming:true});
+    if(mine!==s||revision!==s.revision||ai?.parts?.length!==5)return;
+    s.ai=ai;
+    try{sessionStorage.setItem(key,JSON.stringify(s))}catch{storageOK=false}
+    if(!sample&&page==='report'){go('report');$('aiPanel')?.scrollIntoView({block:'center'})}
+  }catch{
+    if(!sample&&s===mine&&revision===s.revision&&$('aiStatus')){
+      $('aiStatus').textContent='De AI-analyse is nu niet beschikbaar. Uw gewone advies en pdf’s blijven beschikbaar.';
+    }
+  }finally{
+    aiBusy=null;
+    const btn=$('aiPanel')?.querySelector('[data-act="askAI"]');
+    if(btn)btn.disabled=false;
+  }
+}
 function dashboard(r,report=false){
   const s=active();
   const headingText=report?(!r.num?'Uw rapport':r.plan.limited?'Voorlopig advies':'Uw eindadvies'):'Gezondheid van uw vastgoedorganisatie';
   const desc=[sample?'Voorbeeldrapport · fictief':'Zelfbeoordeling',s.contact.organisatie,date(s.date)].filter(Boolean).join(' · ');
-  const more=report?`<div class="actions">${button('pdfShort','Advies (3 pagina’s)','primary','FileDown',r.num?'':'disabled')}${button('pdf','Volledig rapport','soft','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
+  const more=report?`<div class="actions">${button('pdfShort',s.ai?'Advies met AI-analyse':'Advies (3 pagina’s)','primary','FileDown',r.num?'':'disabled')}${button('pdf','Volledig rapport','soft','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
   return `<div class="printinfo">Bakermat VastgoedKompas · ${VERSION}</div>`+heading(headingText,desc,more)+`
   <div class="stack">
     ${report?'<div id="pdfReady" class="note no-print" role="status" hidden></div>':''}
     ${sample?'<div class="note no-print">Wijzig een antwoord om te zien hoe de score en het advies veranderen. Uw eigen scan blijft apart.</div>':''}
     ${report&&!sample?`<div class="note no-print">${s.sent===s.revision?'Deze versie is gedeeld met Bakermat.':r.num?'Kies ‘Rapport delen’ om de antwoorden en het resultaat met Bakermat te delen. Uw notities en uitgangspunten blijven in dit tabblad.':'Kies minstens één inhoudelijk antwoord (A t/m E) om een rapport te maken.'}</div>`:''}
-    ${report&&r.num?management(r)+development(r)+advice(r)+`<div class="report-break"><h2>Onderbouwing van uw advies</h2><p>Bekijk de berekening en de opdrachten per thema op strategisch, tactisch en operationeel niveau.</p></div>`:''}
+    ${report&&r.num?management(r)+development(r)+advice(r)+aiCard(r,s)+`<div class="report-break"><h2>Onderbouwing van uw advies</h2><p>Bekijk de berekening en de opdrachten per thema op strategisch, tactisch en operationeel niveau.</p></div>`:''}
     ${health(r)}
     ${r.verification.length?`<div class="note warn"><strong>Onderbouwing van de controles</strong><p>${r.plan.check}</p>
       <div class="actions">${r.verification.map(q=>button('q:'+q.i,({103:'Certificaten',111:'Energieverplichtingen',119:'Keuringsbewijs'})[q.n]+' · vraag '+q.n)).join('')}</div></div>`:''}
@@ -291,6 +338,7 @@ function go(to){
   $('content').innerHTML=({scan:question,review,plan,context,dashboard,report:r=>dashboard(r,true)})[to](r);
   jumpTop();
   $('content').querySelector(page==='scan'?'legend':'h1').focus({preventScroll:true});
+  if(to==='report')showAI();
   if(to==='report'&&!sample&&mine.autoShare===true&&!r.open&&r.num>0&&!sending){
     mine.autoShare=false;save();
     modal('Rapport delen met Bakermat','<p role="status">Uw ingevulde rapport wordt eenmalig verstuurd zoals u bij de start heeft gekozen.</p>');
@@ -300,7 +348,7 @@ function go(to){
 function pick(code){
   const s=active();
   if(s.answers[current]===code)return;
-  s.answers[current]=code;s.revision++;save();
+  delete s.ai;s.answers[current]=code;s.revision++;save();
   const r=stats(),t=r.rows[Math.floor(current/15)];
   $('progress').innerHTML=track(100*r.done/135);
   $('counter').textContent=r.done+' ingevuld';
@@ -347,7 +395,7 @@ function askSend(){
   if(sample||!mine||sending||!stats().num)return;
   const r=stats();
   modal(mine.sent===mine.revision?'Opnieuw delen met Bakermat':'Rapport delen met Bakermat',`<p>${esc(r.intro)}</p>
-    <p>Bakermat ontvangt uw naam, e-mailadres, organisatie, de gekozen antwoorden en de analyse. Uw eigen notities en het werkblad met uitgangspunten blijven in dit tabblad. AssetFlow ontvangt geen gegevens.</p>
+    <p>Bakermat ontvangt uw naam, e-mailadres, organisatie, de gekozen antwoorden en de analyse.${mine.ai?' De pdf bevat ook de AI-analyse.':''} Uw eigen notities en het werkblad met uitgangspunten blijven in dit tabblad. AssetFlow ontvangt geen gegevens.</p>
     ${r.partial?'<p class="note warn">Dit is een deelresultaat. U kunt eerst terug naar de open vragen.</p>':''}
     <div class="error" role="alert"></div><div class="actions">${button('confirmSend','Verstuur rapport','primary','Send')}${button('close','Annuleren')}</div>`);
 }
@@ -357,7 +405,7 @@ async function submitReport(el,auto=false){
   sending=true;
   if(el){el.disabled=true;el.textContent='Verwerken…'}
   try{
-    const response=await send('result',{...s.contact,keuzes:s.answers,versie:VERSION,pagina:location.origin+location.pathname,datum:s.date});
+    const response=await send('result',{...s.contact,keuzes:s.answers,versie:VERSION,pagina:location.origin+location.pathname,datum:s.date,ai:auto?undefined:s.ai});
     s.sent=revision;
     if(!s.answers.includes(''))s.autoShare=false;
     save();
@@ -409,7 +457,7 @@ async function pdf(el,beknopt=false){
   try{
     const response=fixed?await fetch(exampleFile):await fetch('/api/rapport',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({versie:VERSION,naam:s.contact.naam,organisatie:s.contact.organisatie,datum:s.date,keuzes:s.answers,voorbeeld:sample,beknopt})
+      body:JSON.stringify({versie:VERSION,naam:s.contact.naam,organisatie:s.contact.organisatie,datum:s.date,keuzes:s.answers,voorbeeld:sample,beknopt,ai:s.ai})
     });
     if(!response.ok||!response.headers.get('content-type')?.includes('application/pdf'))throw Error();
     const blob=await response.blob();
@@ -478,6 +526,8 @@ function handle(act,el){
     case 'csv':return csv([['Versie','Vraag','Thema','Niveau','Vraagtekst','Uw antwoord','Te controleren','Voorgestelde actie','Voorgestelde rol','Opvolging','Streefdatum'],...stats().actions.map(q=>[VERSION,q.n,q.theme.title,layers[q.layer].name,q.prompt,q.text,q.source,q.action,q.owner,'',''])],'verbeteragenda');
     case 'reset':return modal('Uw scan wissen?',`<p>Dit verwijdert uw antwoorden en notities uit dit tabblad. Gegevens die u al heeft gedeeld met Bakermat blijven daar bewaard.</p><div class="actions">${button('close','Annuleren')}${button('erase','Wis deze scan','primary')}</div>`);
     case 'erase':if(!sample){mine=null;try{sessionStorage.removeItem(key)}catch{}go('home')}return;
+    case 'askAI':return askAI(el);
+    case 'clearAI':if(!sample&&mine){delete mine.ai;save();go('report')}return;
     case 'send':return askSend();
     case 'manual':if(!sample&&mine){mine.autoShare=false;save();el.closest('.notice-share').remove();toast('U bepaalt zelf wanneer u het rapport deelt.')}return;
     case 'confirmSend':return submitReport(el);
@@ -518,4 +568,3 @@ if(inFrame && location.hash==='#autohoogte' && 'ResizeObserver' in window){
     }).observe(document.body);
   }
 }
-

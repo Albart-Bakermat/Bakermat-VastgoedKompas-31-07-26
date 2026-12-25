@@ -1,3 +1,4 @@
+import {headings,verified} from './_ai.js';
 import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
 import {analyse,themes,DEMO,CONTACT,percent,assetIntro,assetUse} from '../model.js';
 import {band,scale,lights,lightOf,layers,method,labelOf,points,calculation,coverage,scoreStatus} from '../methodiek.js';
@@ -179,6 +180,16 @@ export async function createResultPdf(data,{beknopt=false}={}){
     link('Maak een afspraak met Bakermat Vastgoedmanagement',CONTACT,M,700,320);
     text('www.bakermatvm.nl/contact    /    info@bakermatvm.nl    /    06 43 01 33 27',M,743,10,bold,forest);
     para('Via het contactformulier vraagt u een gesprek aan over de vraag hierboven. U bepaalt zelf welke informatie u deelt. Uw rapport wordt niet automatisch meegestuurd.',M,763,width,9.6,normal,muted,12.5);
+    const parts=verified(data.keuzes,data.ai);
+    if(parts){
+      title('AI-analyse','Van besluit naar uitvoering','Aanvulling op uw zelfbeoordeling, gemaakt met AI. Bespreek de aannames met uw team. De berekende scores en prioriteiten blijven leidend.');
+      y=185;
+      parts.forEach((part,i)=>{
+        if(y+lines(part,width,10.5).length*14+40>774){newPage('AI-analyse');y=107}
+        text(headings[i],M,y,13,bold,forest);
+        y=para(part,M,y+21,width,10.5,normal,ink,14)+22;
+      });
+    }
     if(beknopt)return Buffer.from(await pdf.save());
 
     title('Methodiek','Hoe ontstaat de gezondheidsscore?',method.subject);

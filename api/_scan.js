@@ -11,5 +11,5 @@ export function readScan(body,{forMail=false}={}){
   const date=text(body.datum,35);
   if(!/^\d{4}-\d{2}-\d{2}T/.test(date)||!Number.isFinite(Date.parse(date)))return null;
   const data=payload({contact,answers,date});
-  return {...data,keuzes:answers,voorbeeld:body.voorbeeld===true,pagina:text(body.pagina,220)};
+  return Object.defineProperty({...data,keuzes:answers,voorbeeld:body.voorbeeld===true,pagina:text(body.pagina,220)},"ai",{value:body.ai});
 }
