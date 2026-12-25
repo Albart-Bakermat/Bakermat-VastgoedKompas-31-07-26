@@ -63,7 +63,7 @@ function help(){
     ${layers.map(l=>`<p><b>${l.name} · ${l.field}</b><br>${l.question}</p>`).join('')}
     ${methodDetails(active()?stats():null)}
     <h3>Uw gegevens</h3><p>Bij de start deelt u uw contactgegevens met Bakermat. U kunt uw antwoorden en score later zelf delen of bij de start kiezen voor eenmalige verzending van het ingevulde rapport. Een pdf-download wordt apart verwerkt, zonder opslag of e-mail. Het voorbeeld gebruikt fictieve gegevens. De AssetFlow-demo opent afzonderlijk en ontvangt geen antwoorden.</p>
-    <p class="small">Vragenlijst ${VERSION} · De vraagteksten en een deel van de antwoordkeuzes zijn herzien. Vergelijk uitkomsten met een eerdere versie per vraag.</p>
+    <p class="small">Vergelijkt u twee metingen? Controleer per vraag of de formulering en de antwoordmogelijkheden overeenkomen.</p>
     <div class="actions">${button('close','Sluiten','primary')}${button('assetflow','Wat is AssetFlow?','soft')}</div>`);
 }
 function overview(i){
@@ -135,7 +135,7 @@ function shell(r){
         ${nav('Rapport','report','FileText',page==='report')}
         ${nav('Startpagina','home','Building2')}
       </nav>
-      <div class="sidefoot">${button('assetflow','Wat is AssetFlow?','','CirclePlay')}<span>Vragenlijst ${VERSION}</span></div>
+      <div class="sidefoot">${button('assetflow','Wat is AssetFlow?','','CirclePlay')}<span>9 thema’s · 135 vragen</span></div>
     </aside>
     <main>
       <header class="top">
@@ -250,7 +250,7 @@ function dashboard(r,report=false){
   const headingText=report?(!r.num?'Uw rapport':r.plan.limited?'Voorlopig advies':'Uw eindadvies'):'Gezondheid van uw vastgoedorganisatie';
   const desc=[sample?'Voorbeeldrapport · fictief':'Zelfbeoordeling',s.contact.organisatie,date(s.date)].filter(Boolean).join(' · ');
   const more=report?`<div class="actions">${button('pdfShort','Advies (3 pagina’s)','primary','FileDown',r.num?'':'disabled')}${button('pdf','Volledig rapport','soft','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
-  return `<div class="printinfo">Bakermat VastgoedKompas · ${VERSION}</div>`+heading(headingText,desc,more)+`
+  return `<div class="printinfo">Bakermat VastgoedKompas</div>`+heading(headingText,desc,more)+`
   <div class="stack">
     ${report?'<div id="pdfReady" class="note no-print" role="status" hidden></div>':''}
     ${sample?`<div class="note no-print">${s.ai?'In dit fictieve voorbeeld zijn de toelichting en beslisvragen met hulp van AI verwerkt in het advies. Wijzigt u een antwoord, dan ziet u het opnieuw berekende basisadvies.':'U bekijkt het basisadvies met uw wijzigingen. Uw eigen scan blijft apart.'}</div>`:''}
@@ -281,7 +281,7 @@ function dashboard(r,report=false){
       ${!report?button('report','Naar rapport','primary','FileText'):button('dashboard','Overzicht')}
       ${sample?button('home','Sluit voorbeeld','plain push'):button('reset','Scan wissen','plain push','Trash2')}
     </div>
-    <small>Vragenlijst ${VERSION} · De uitkomst is een zelfbeoordeling. Controle van bronnen blijft nodig. Deze scan stelt geen wettelijke naleving vast.</small>
+    <small>De uitkomst is een zelfbeoordeling. Controle van bronnen blijft nodig. Deze scan stelt geen wettelijke naleving vast.</small>
   </div>`;
 }
 const filters={all:['Alles',q=>true],rated:['Met score',q=>q.value!==null],unknown:['Onbekend',q=>q.code==='?'],na:['N.v.t.',q=>q.code==='-'],open:['Open',q=>!q.code]};
@@ -373,7 +373,7 @@ app.addEventListener('submit',e=>{
   if(e.target.id!=='context')return;
   e.preventDefault();
   const s=active();
-  const rows=[['Onderdeel','Veld','Invoer'],['Versie',VERSION,sample?'Fictief voorbeeld':'Concept · nog te controleren'],['Scan','Startdatum',date(s.date)]];
+  const rows=[['Onderdeel','Veld','Invoer'],['Scan','Status',sample?'Fictief voorbeeld':'Concept · nog te controleren'],['Scan','Startdatum',date(s.date)]];
   for(const [title,fields] of sections)
     for(const [id,text,type] of fields)rows.push([title,text,type?(s.context[id]||'').replace('.',','):s.context[id]||'Onbekend']);
   for(const q of stats().items)if(s.notes[q.i])rows.push(['Vraag '+q.n,q.prompt,s.notes[q.i]]);
@@ -523,7 +523,7 @@ function handle(act,el){
     case 'search':modal('Zoek een vraag','<input type="search" id="search" aria-label="Zoek op nummer, thema of woord" placeholder="Vraagnummer, thema of zoekwoord"><div class="responses" id="hits"></div>');$('search').focus();return searchResults('');
     case 'copyPlanning':return copyPlanning();
     case 'planning':return csv(planningRows(stats().plan),'stappenplan');
-    case 'csv':return csv([['Versie','Vraag','Thema','Niveau','Vraagtekst','Uw antwoord','Te controleren','Voorgestelde actie','Voorgestelde rol','Opvolging','Streefdatum'],...stats().actions.map(q=>[VERSION,q.n,q.theme.title,layers[q.layer].name,q.prompt,q.text,q.source,q.action,q.owner,'',''])],'verbeteragenda');
+    case 'csv':return csv([['Scandatum','Vraag','Thema','Niveau','Vraagtekst','Uw antwoord','Te controleren','Voorgestelde actie','Voorgestelde rol','Opvolging','Streefdatum'],...stats().actions.map(q=>[date(active().date),q.n,q.theme.title,layers[q.layer].name,q.prompt,q.text,q.source,q.action,q.owner,'',''])],'verbeteragenda');
     case 'reset':return modal('Uw scan wissen?',`<p>Dit verwijdert uw antwoorden en notities uit dit tabblad. Gegevens die u al heeft gedeeld met Bakermat blijven daar bewaard.</p><div class="actions">${button('close','Annuleren')}${button('erase','Wis deze scan','primary')}</div>`);
     case 'erase':if(!sample){mine=null;try{sessionStorage.removeItem(key)}catch{}go('home')}return;
     case 'askAI':return askAI(el);

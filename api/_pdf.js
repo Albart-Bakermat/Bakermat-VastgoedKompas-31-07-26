@@ -56,7 +56,7 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
     text('VastgoedKompas',R-142,34,15,bold,white);
     text(section,R-142,49,9,bold,lime);
     box(M,792,R-M,1,line);
-    text('Bakermat Vastgoedmanagement    /    '+(data.voorbeeld?'Fictief voorbeeld':'Zelfbeoordeling')+'    /    '+(data.versie||'Eerdere versie'),M,811,8.5,normal,muted);
+    text('Bakermat Vastgoedmanagement    /    '+(data.voorbeeld?'Fictief voorbeeld':'Zelfbeoordeling'),M,811,8.5,normal,muted);
     text(String(pdf.getPageCount()).padStart(2,'0'),R-14,811,9,bold,forest);
   }
   const r=data.keuzes?analyse(data.keuzes):null;
