@@ -4,12 +4,13 @@ import {enabled,valid,signed} from './_ai.js';
 // No raw text, contact details, individual answers, browser-provided scores or model settings.
 function aggregate(r){
   const score=t=>({naam:t.title||t.name,score:t.num?Math.round(t.mean):null,beantwoord:t.num,onbekend:t.unknown});
-  return {gezondheid:Math.round(r.mean),themas:r.rows.map(score),niveaus:r.layers.map(score),
+  return {gezondheid:Math.round(r.mean),themas:r.rows.map(t=>({...score(t),niveaus:t.layers.map(score)})),niveaus:r.layers.map(score),
     doel:r.plan.title,controle:r.plan.check,
     fasen:r.plan.steps.map(({when,title,owner,action,output})=>({when,title,owner,action,output}))};
 }
 const fields=['volgorde','risico','kwartaal','halfjaar','jaar'];
 const instruction=`U schrijft uitsluitend tekstfragmenten voor één samenhangend eindadvies en stappenplan van het VastgoedKompas. Gebruik alleen de aangeleverde zelfscan. Geen zelfstandig rapport, inleiding, koppen, herhaling van acties of slotadvies. Geef geen nieuw oordeel over scores of naleving. Wijzig nooit prioriteiten, maatregelen, rollen, tijdvakken of beoogde resultaten. Verzin geen feiten, cijfers of oorzaken. Formuleer mogelijke gevolgen als risico. Schrijf in verzorgd, concreet Nederlands met u, zonder jargon, percentages of opsommingen.
+Gebruik de drie niveaus per thema alleen om een mogelijk overdrachtsrisico te duiden. Leid nooit een tekort aan personeel, een auditbevinding, een besparing of een incident af uit een score. Bij gelijke scores op alle thema’s beschrijft u wat de organisatie nog moet toetsen zonder een verschil te suggereren.
 Op de eerste pagina vormen risico en volgorde samen één alinea, in die volgorde. Laat de tweede tekst logisch aansluiten op de eerste.
 risico (maximaal 35 woorden): benoem de sterkste en zwakste thema’s uit de invoer bij naam en leg concreet uit wat het verschil voor gebruikers of kosten betekent. Houd rekening met gelijke scores. Gebruik geen algemene inleiding.
 volgorde (maximaal 40 woorden): onderbouw waarom de eerste maatregel voorgaat, ook bij gelijke scores. Benoem precies hoe het resultaat van maand 1 nodig is voor maand 2 en 3 en welk besluit daarmee beter onderbouwd wordt. Noem de concrete bronnen of resultaten van beide stappen. Vermijd een opsomming van thema’s.

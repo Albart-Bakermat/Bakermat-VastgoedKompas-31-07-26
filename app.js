@@ -51,7 +51,7 @@ function home(){
   $('start').innerHTML=icon('ClipboardCheck')+(mine?'Hervat de scan':'Start de scan');
   $('example').insertAdjacentHTML('afterbegin',icon('FileText'));
   const r=analyse(mine?.answers);
-  $('guide').innerHTML=`<span>${icon('Layers')}9 thema’s</span><span>${icon('ListChecks')}${mine?r.done+' van ':''}135 vragen</span><a href="/voorbeeldadvies.pdf" target="_blank" rel="noopener noreferrer">${icon('FileDown')}Voorbeeldadvies (3 pagina’s)</a>${button('help','Werkwijze en score','plain push','CircleHelp')}`;
+  $('guide').innerHTML=`<span>${icon('Layers')}9 thema’s</span><span>${icon('ListChecks')}${mine?r.done+' van ':''}135 vragen</span><a href="/voorbeeldadvies.pdf" target="_blank" rel="noopener noreferrer">${icon('FileDown')}Voorbeeldadvies (3 pagina’s)</a><a href="/voorbeeldrapport.pdf?v=8p1" target="_blank" rel="noopener noreferrer">${icon('FileDown')}Voorbeeldrapport (8 pagina’s)</a>${button('help','Werkwijze en score','plain push','CircleHelp')}`;
   $('method').innerHTML=introduction();
   $('asset-info').innerHTML=assetflow();
   $('themes').innerHTML=r.rows.map(t=>button('about:'+t.i,`<i>${icon(t.icon)}</i><span><b>${t.title}</b><small>${t.sub}${mine?' · '+t.done+'/15':''}</small></span>`,'tile')).join('');
@@ -249,7 +249,7 @@ function dashboard(r,report=false){
   const s=active();
   const headingText=report?(!r.num?'Uw rapport':r.plan.limited?'Voorlopig advies':'Uw eindadvies'):'Gezondheid van uw vastgoedorganisatie';
   const desc=[sample?'Voorbeeldrapport · fictief':'Zelfbeoordeling',s.contact.organisatie,date(s.date)].filter(Boolean).join(' · ');
-  const more=report?`<div class="actions">${button('pdfShort','Advies (3 pagina’s)','primary','FileDown',r.num?'':'disabled')}${button('pdf','Volledig rapport','soft','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
+  const more=report?`<div class="actions">${button('pdfShort','Advies (3 pagina’s)','primary','FileDown',r.num?'':'disabled')}${button('pdf','Uitgebreid rapport (8 pagina’s)','soft','FileDown',r.num?'':'disabled')}${!sample?button('send',s.sent===s.revision?'Opnieuw delen':'Rapport delen','soft','Send',r.num?'':'disabled'):button('start',mine?'Hervat eigen scan':'Start eigen scan','soft')}</div>`:btnNext(r);
   return `<div class="printinfo">Bakermat VastgoedKompas</div>`+heading(headingText,desc,more)+`
   <div class="stack">
     ${report?'<div id="pdfReady" class="note no-print" role="status" hidden></div>':''}
@@ -447,7 +447,7 @@ function copyPlanning(){
     'Kopieer de geselecteerde tekst en plak deze in cel A1 van een leeg Excel-werkblad.');
 }
 async function pdf(el,beknopt=false){
-  const exampleFile=beknopt?'/voorbeeldadvies.pdf':'/voorbeeldrapport.pdf';
+  const exampleFile=beknopt?'/voorbeeldadvies.pdf':'/voorbeeldrapport.pdf?v=8p1';
   const s=active();
   if(!stats().num)return;
   const isExample=sample, fixed=isExample&&s.revision===0;

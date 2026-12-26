@@ -352,7 +352,7 @@ function develop(r){
     'Toets deze volgorde aan de gevolgen voor gebruikers en de beschikbare capaciteit. Beoordeel urgente risico’s direct.';
   return {
     type:'verbeteren',route,title,decision:intro+detail+(first.i!==vulnerable.i?' Begin bij '+focus+' ('+percent(first.mean)+'). ':' ')+reason+' '+link,
-    guard,steps:programme(selected),
+    guard,prioriteiten:selected.map(t=>t.i),steps:programme(selected),
     measure:'Volg '+indicator+'. Spreek vooraf een streefwaarde af en controleer met de locaties of de verandering ook voor gebruikers werkt.',
     follow:'Herhaal de scan na twaalf maanden met dezelfde afbakening. Vergelijk de uitkomst met de beginwaarde, de kosten en de ervaringen van gebruikers.',
     issue:'Welke afspraken over '+focus+' zijn nu nodig en wie kan daarover besluiten?'

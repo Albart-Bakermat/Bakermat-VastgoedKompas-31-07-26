@@ -127,8 +127,8 @@ export function publicExample(){
     date:'2026-12-25T10:00:00.000Z',answers,revision:0,notes:{},
     context:{scope:'De Waterlinie · zorglocaties',goal:'Stem het onderhoud af op de behoeften van gebruikers en de beschikbare middelen.',source:'Fictief voorbeeld'},
     ai:{parts:[
-      "De eerste maatregel is cruciaal omdat het inzicht biedt in afwijkingen en gevolgen voor gebruikers. Dit overzicht is noodzakelijk voor de betrouwbaarheid van de gebouwgegevens in de volgende maanden, wat betere besluitvorming ondersteunt.",
-      "De zwakste thema’s zijn processen & uitvoering en vastgoedgegevens. Dit kan leiden tot inefficiënte processen en onbetrouwbare informatie, wat extra kosten en ontevreden gebruikers met zich meebrengt.",
+      "Begin bij de open herstelpunten op de locaties. Koppel elk punt aan de juiste installatie en controleer de werkbon. Zo kan Financiën beoordelen voor welk werk nog geld nodig is en welk bedrag kan vrijvallen.",
+      "De vastgoedstrategie is duidelijk, maar de uitvoering en de vastgoedgegevens blijven achter. Daardoor kan een vervanging op de begroting blijven staan terwijl de installatie al is hersteld.",
       "Welke verschillen tussen het gebouwenregister en de inspecties veranderen uw onderhoudsbudget of investeringskeuze?",
       "Voor welk onderhoud maakt u nu geld vrij en welk uitstel is verantwoord voor de gebruikers?",
       "Hoeveel herstelpunten staan nog te lang open en welke locaties krijgen volgend jaar voorrang?"

@@ -1,3 +1,4 @@
+import {connections,checks,synthesis,interpretation} from '../duiding.js';
 import {integratedPlan} from '../advies.js';
 import {verified} from './_ai.js';
 import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
@@ -17,7 +18,7 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
   const normal=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
   const alphabet=new Set(normal.getCharacterSet());
   function clean(value){
-    const s=String(value??'').replace(/\s+/gu,' ').replaceAll('₂','2').trim();
+    const s=String(value??'').replace(/\s+/gu,' ').replaceAll('₂','2').replace('De relatie is zwak en vooral informele koppeling.', 'De koppeling is zwak en vooral informeel.').trim();
     return [...s].map(c=>alphabet.has(c.codePointAt(0))?c:'?').join('');
   }
   let page;
@@ -88,10 +89,11 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
   }
   let y=0;
   if(r){
-    const parts=publicDemo && data.voorbeeld ? publicExample().ai.parts : verified(data.keuzes,data.ai);
+    const isExample=publicDemo && data.voorbeeld && JSON.stringify(data.keuzes)===JSON.stringify(publicExample().answers);
+    const parts=isExample ? publicExample().ai.parts : verified(data.keuzes,data.ai);
     const a=integratedPlan(r.plan,parts), active=band(r.mean);
     const heading=a.limited?'Voorlopig advies voor uw vastgoedorganisatie':'Eindadvies voor uw vastgoedorganisatie';
-    title('01   /   Advies',heading);
+    title(beknopt?'01   /   Advies':'Bestuurlijk advies',heading);
     text([data.voorbeeld?'Fictief voorbeeld':'Zelfbeoordeling',data.organisatie,when].filter(Boolean).join('   /   '),M,130,10.5,normal,muted);
     box(M,149,width,103,shade(r.mean));box(M,149,5,103,tint(r.mean));
     text('GEZONDHEIDSSCORE',M+15,170,8.5,bold,muted);
@@ -125,7 +127,8 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
     para(a.measure,M+13,goalY+35,width-26,10.2,normal,ink,13);
     para(method.scope,M,752,width,9.5,normal,muted,12);
     const cover=page;
-    title('02   /   Prioriteiten',a.limited?'Stappenplan voor de komende vier weken':'Stappenplan voor het eerste jaar');
+    function roadmap(){
+    title(beknopt?'02   /   Prioriteiten':'07   /   Tijdpad',a.limited?'Stappenplan voor de komende vier weken':'Stappenplan voor het eerste jaar');
     const before=para(a.guard,M,131,width,10.9,normal,muted,14.4);
     let rowStart=before+12;
     if(a.check){
@@ -160,7 +163,9 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
     para(a.follow,M+13,728,width-26,10.1,normal,ink,13);
     text(parts?'Toets de aannames, planning en rollen met uw team.':'De planning en rollen zijn een voorstel. Stem ze af op de risico’s en de beschikbare capaciteit.',M,774,9.6,normal,muted);
 
-    title('03   /   Vervolgafspraak','Wat betekent uw gezondheidsniveau?');
+    }
+    function followup(){
+    title(beknopt?'03   /   Vervolgafspraak':'08   /   Vervolgafspraak','Wat betekent uw gezondheidsniveau?');
     text(calculation(r)+'    /    '+coverage(r)+'    /    '+scoreStatus(r),M,131,10.3,bold,muted);
     scale.forEach((g,i)=>{
       const yy=149+i*73,chosen=i===active;
@@ -181,44 +186,21 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
     link('Maak een afspraak met Bakermat Vastgoedmanagement',CONTACT,M,700,320);
     text('www.bakermatvm.nl/contact    /    info@bakermatvm.nl    /    06 43 01 33 27',M,743,10,bold,forest);
     para('Via het contactformulier vraagt u een gesprek aan over de vraag hierboven. U bepaalt zelf welke informatie u deelt. Uw rapport wordt niet automatisch meegestuurd.',M,763,width,9.6,normal,muted,12.5);
-    const lastPage=page;
-    page=cover;
-    const index=['02  Stappenplan','03  Gezondheidsniveaus en vervolgafspraak'];
-    if(!beknopt)index.push(String(pdf.getPageCount()+1).padStart(2,'0')+'  Onderbouwing');
-    text(index.join('    /    '),M,780,9.2,bold,forest);
-    page=lastPage;
-    if(beknopt)return Buffer.from(await pdf.save());
-
-    title('Methodiek','Hoe ontstaat de gezondheidsscore?',method.subject);
-    y=174;
-    for(const l of layers){
-      y=labelled(l.name,l.field+' · '+l.question,y,M,width,10.2,98)+6;
     }
-    text('De berekening',M,282,15,bold);
-    para(method.weights,M,302,width,10.3,normal,ink,13.5);
-    const maxima=[['Per niveau binnen één thema','5 × 100 = 500'],['Per thema','15 × 100 = 1.500'],['Per niveau over alle thema’s','45 × 100 = 4.500'],['Gehele organisatie','135 × 100 = 13.500']];
-    maxima.forEach(([label,val],i)=>{
-      const x=M+(i%2)*260,yy=339+Math.floor(i/2)*39;
-      box(x,yy,254,36,paper);
-      text(label,x+10,yy+13,9,normal,muted);text(val+' punten',x+10,yy+27,10.5,bold);
-    });
-    text(method.formula,M,436,10.8,bold,forest);
-    text('Uw berekening   /   '+calculation(r)+'   /   '+coverage(r),M,454,10.5,bold);
-    para(method.missing+' Het laagste antwoord is E met 20 punten.',M,472,width,9.7,normal,muted,12.5);
-    text('Toets de antwoorden in de praktijk',M,521,13,bold);
-    para(method.evidence,M,540,width,10,normal,muted,13.3);
-    box(M,581,width,193,ink);
-    text('Wat kan AssetFlow voor uw organisatie betekenen?',M+15,606,14,bold,lime);
-    y=para(assetIntro,M+15,627,width-30,10.1,normal,white,13);
-    para(assetUse,M+15,y+6,width-30,10.1,normal,white,13);
-    text('De demo gebruikt fictieve gegevens. Uw eigen scan blijft apart.',M+15,711,9.5,normal,white);
-    link('Bekijk de AssetFlow-demo',DEMO,M+15,725,166,lime,ink);
-
-    title('Themaoverzicht','De negen thema’s in samenhang','Lees van links naar rechts wat bestuur, planning en uitvoering van elkaar nodig hebben. De tekst bij elke score beschrijft de opdracht op dat niveau. De volgende pagina’s geven de onderbouwing per thema.');
+    if(beknopt){
+      roadmap();followup();page=cover;
+      text('02  Stappenplan    /    03  Gezondheidsniveaus en vervolgafspraak',M,780,9.2,bold,forest);
+      return Buffer.from(await pdf.save());
+    }
+    text('02   Scores     /     03–05   Analyse     /     06   Prioriteiten     /     07   Stappenplan     /     08   Vervolg',M,780,9.2,bold,forest);
+    const order=[1,0,5,2,3,6,4,7,8].map(i=>r.rows[i]);
+    const priority=a.prioriteiten||[];
+    const ordered=[...priority.map(i=>r.rows[i]),...order.filter(t=>!priority.includes(t.i))];
+    title('02   /   Scores','De negen thema’s in samenhang','Lees van links naar rechts wat bestuur, planning en uitvoering van elkaar nodig hebben. De tekst bij elke score beschrijft de opdracht op dat niveau. Elke beoordeelde vraag telt even zwaar.');
     const firstW=139,cellW=(width-firstW)/3;
     text('Thema en totaal',M,178,10,bold,muted);
     layers.forEach((l,i)=>text(l.name,M+firstW+7+i*cellW,178,10,bold,muted));
-    r.rows.forEach((t,i)=>{
+    order.forEach((t,i)=>{
       const yy=187+i*59;
       box(M,yy,width,.5,line);
       const headEnd=para(t.title,M,yy+13,firstW-5,9.4,bold,ink,10.7);
@@ -237,22 +219,38 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
     box(M,720,width,32,ink);text('Organisatie   '+percent(r.mean),M+9,740,10.6,bold,white);
     r.layers.forEach((v,j)=>text(percent(v.mean)+'    '+v.num+' van '+v.total,M+firstW+7+j*cellW,740,10.2,bold,white));
     text('Iedere vraag telt één keer. Een streepje betekent dat er voor dit onderdeel geen score beschikbaar is.',M,773,9.4,normal,muted);
-    for(let n=0;n<3;n++){
-      title('Thema-analyse','Analyse per thema','Thema’s '+(n*3+1)+' t/m '+(n*3+3)+'   /   De genoemde vragen vindt u terug in het antwoordenoverzicht.');
-      y=149;
-      for(const t of r.rows.slice(n*3,n*3+3)){
-        const a=t.reading;
-        const info=[['Wat gaat goed?',a.good],['Wat kan beter?',a.improve],['Praktische betekenis',a.impact],['Ontwikkelrichting',a.direction],['Advies',a.advice]];
-        const size=[10.2,10,9.8,9.6,9.4,9.2,9,8.8].find(sz=>info.reduce((sum,[,v])=>sum+lines(v,width-118,sz).length*sz*1.28+4,0)<=142)||8.6;
-        box(M,y,width,29,shade(t.mean));box(M,y,4,29,tint(t.mean));
-        text((t.i+1)+'   '+a.fullName,M+10,y+19,11.8,bold,ink,298);
-        text(percent(t.mean)+'  /  '+lightOf(t.mean)+'  /  '+labelOf(t.mean),M+314,y+19,9.5,bold,ink,197);
-        text(count(t)+' beoordeeld   /   '+t.layers.map(l=>l.name+' '+percent(l.mean)).join('   ·   ')+'   /   '+(t.num?fraction(t)+' punten':'Geen score'),M+2,y+44,9,normal,muted);
-        let lineY=y+64;
-        for(const [label,value] of info)lineY=labelled(label,value,lineY,M+2,width-4,size,114)+4;
-        y+=213;
-      }
+
+    for(let i=0;i<3;i++){
+      title('0'+(3+i)+'   /   Analyse',['Koers en verantwoordelijkheid','Van plannen naar een haalbaar budget','Uitvoering en kwaliteitsbewaking'][i],[
+      'Wie bepaalt welke gebouwen nodig blijven en wie vertaalt die keuze naar een opdracht voor het vastgoedteam?',
+      'Passen de geplande maatregelen bij het gebruik van de gebouwen en de financiële ruimte?',
+      'Hoe stelt u vast dat het uitgevoerde werk voldoet aan de afspraken en de gebruiker helpt?'][i]);
+      order.slice(i*3,i*3+3).forEach((t,j)=>{
+        const top=163+j*205;
+        box(M,top,width,34,shade(t.mean));
+        text(t.title,M+11,top+22,13,bold);text(percent(t.mean),R-57,top+23,14,bold);
+        const b=t.reading;
+        const body=(interpretation(r,t)||b.impact).split(' Zie vragen ')[0];
+        const sections=[['Betekenis',body],['Aanpak',/vraag \d+/i.test(b.advice)?t.action:b.advice],['Meetpunt',checks[t.i][2]]];
+        const sz=[10.6,10.2,9.8,9.4,9,8.6].find(n=>sections.reduce((tot,[,v])=>tot+lines(v,width-100,n).length*n*1.28+6,0)<=132)||8.3;
+        let pos=top+54;
+        for(const [h,v] of sections)pos=labelled(h,v,pos,M,width,sz,100)+6;
+      });
     }
+    title('06   /   Prioriteiten','Welke verbeteringen gaan voor?',a.guard);
+    ordered.forEach((t,i)=>{
+      const top=216+i*40,rank=priority.indexOf(t.i);
+      box(M,top,width,37,rank>=0?light:paper);
+      text(rank>=0?'P'+(rank+1):a.limited?'Toetsen':t.num<t.total?'Aanvullen':'Volgen',M+10,top+23,10,bold,forest);
+      text(t.title,M+90,top+23,10.6,bold);
+      text(percent(t.mean),M+308,top+23,11,bold);
+      text(rank>=0?a.steps[rank].when:t.num+' van 15 beoordeeld',M+373,top+23,9.4,normal,muted);
+    });
+
+    text('Wat betekent dit voor uw organisatie?',M,610,13,bold,forest);
+    para(synthesis(r),M,633,width,10.6);
+    para('De scan is een zelfbeoordeling. Controleer de aannames met de betrokken afdelingen voordat u middelen vrijmaakt. Behandel urgente risico’s direct.',M,752,width,9.8,normal,muted);
+    roadmap();followup();
 
   }else{
     title('Eerdere versie','Uitkomst van de eerdere vragenlijst');
@@ -264,15 +262,17 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
       text(t.title,M,y,11,bold);text(percent(v?.score),R-45,y,11,bold,forest);y+=24;
     }
     para(data.analyse?.vervolgstap,M,y+15,width,10,normal,muted);
+    answers();
   }
 
 
+  function answers(){
   // The detailed appendix groups each answer with its question and source number.
   for(const t of themes){
     const list=(data.antwoorden||[]).filter(q=>q.thema===t.name && q.antwoord && q.antwoord!=='Open');
     if(!list.length)continue;
     function header(){
-      newPage('Antwoorden');
+      newPage('Bijlage 1   /   Antwoorden');
       text(t.title,M,106,20,bold);
       if(r)text(percent(r.rows[t.i].mean)+'   /   '+lightOf(r.rows[t.i].mean),R-115,105,10,bold,forest);
       text('Thema '+(t.i+1)+' van 9   /   '+list.length+' van 15 ingevuld   /   Open vragen zijn weggelaten',M,125,9.5,normal,muted);
@@ -293,6 +293,7 @@ export async function createResultPdf(data,{beknopt=false,publicDemo=false}={}){
       for(const row of as){text(row,M+31,offset,size,normal,muted,width);offset+=12}
       y+=height;
     }
+  }
   }
   return Buffer.from(await pdf.save());
 }
