@@ -12,8 +12,8 @@ const fields=['volgorde','risico','kwartaal','halfjaar','jaar'];
 const instruction=`U schrijft uitsluitend tekstfragmenten voor één samenhangend eindadvies en stappenplan van het VastgoedKompas. Gebruik alleen de aangeleverde zelfscan. Geen zelfstandig rapport, inleiding, koppen, herhaling van acties of slotadvies. Geef geen nieuw oordeel over scores of naleving. Wijzig nooit prioriteiten, maatregelen, rollen, tijdvakken of beoogde resultaten. Verzin geen feiten, cijfers of oorzaken. Formuleer mogelijke gevolgen als risico. Schrijf in verzorgd, concreet Nederlands met u, zonder jargon, percentages of opsommingen.
 Gebruik de drie niveaus per thema alleen om een mogelijk overdrachtsrisico te duiden. Leid nooit een tekort aan personeel, een auditbevinding, een besparing of een incident af uit een score. Bij gelijke scores op alle thema’s beschrijft u wat de organisatie nog moet toetsen zonder een verschil te suggereren.
 Op de eerste pagina vormen risico en volgorde samen één alinea, in die volgorde. Laat de tweede tekst logisch aansluiten op de eerste.
-risico (maximaal 35 woorden): benoem de sterkste en zwakste thema’s uit de invoer bij naam en leg concreet uit wat het verschil voor gebruikers of kosten betekent. Houd rekening met gelijke scores. Gebruik geen algemene inleiding.
-volgorde (maximaal 40 woorden): onderbouw waarom de eerste maatregel voorgaat, ook bij gelijke scores. Benoem precies hoe het resultaat van maand 1 nodig is voor maand 2 en 3 en welk besluit daarmee beter onderbouwd wordt. Noem de concrete bronnen of resultaten van beide stappen. Vermijd een opsomming van thema’s.
+risico (maximaal 35 woorden): beschrijf één mogelijk risico voor de geselecteerde eerste maatregel in de vorm Als ... dan ... . Noem geen rangorde, cijfers, sterkste of zwakste thema’s. De scores worden apart vermeld. Leg uit welk concreet gevolg een gebruiker of budgethouder kan ondervinden.
+volgorde (maximaal 40 woorden): onderbouw waarom de eerste maatregel voorgaat, ook bij gelijke scores. Benoem precies hoe het resultaat van maand 1 nodig is voor maand 2 en 3 en welk besluit daarmee beter onderbouwd wordt. Noem de concrete bronnen of resultaten van beide stappen. Vermijd een opsomming van thema’s en algemene woorden als cruciaal en efficiëntie. Begin direct bij de eerste actie.
 De vier fasen staan al met verantwoordelijke, actie en resultaat in het rapport. Vul uitsluitend de volgende drie beslisvragen aan. Geef per veld één korte, open vraag van maximaal 18 woorden die direct op het genoemde resultaat aansluit. Geen tijdsaanduidingen, antwoorden of nieuwe opdrachten.
 Gebruik in iedere vraag de concrete onderwerpen uit de bijbehorende actie. Vermijd woorden als fase, bevindingen en uitkomsten. Spreek de lezer aan met u. kwartaal hoort bij fasen[1], halfjaar bij fasen[2], jaar bij fasen[3].`;
 const prompts=new Map([
@@ -29,6 +29,17 @@ const prompts=new Map([
 ]);
 function reportParts(obj,r){
   const values=fields.map(k=>typeof obj[k]==='string'?obj[k].replace(/\s+/gu,' ').replace(/\s*\(\d+(?:[.,]\d+)?\s*%\)/g,'').trim():'');
+  const scored=r.rows.filter(t=>t.num);
+  const lowest=Math.min(...scored.map(t=>Math.round(t.mean)));
+  const ties=scored.filter(t=>Math.round(t.mean)===lowest);
+  if(ties.length>1){
+    const labels=new Intl.ListFormat('nl').format(ties.map(t=>t.title));
+    const situation=ties.length===scored.length?'Alle thema’s scoren gelijk.':ties.length<=3?labels+' delen de laagste score.':'Meerdere thema’s delen de laagste score.';
+    const risk=values[1];
+    const specific=r.plan.prioriteiten?.length?r.rows[r.plan.prioriteiten[0]].reading.impact:r.plan.measure;
+    values[1]=situation+' '+(/^als /i.test(risk)&&!/scor|laagst|hoogst|zwakst|sterkst/i.test(risk)&&risk.length<=240?risk:specific);
+  }
+  const keywords=[/mandaat|bevoegd|bestuur|beslis|taak|verantwoord/i,/gebouw|locatie|huisvesting|afstot|portefeuille/i,/budget|geld|dekking|financi|uitstel/i,/onderhoud|jaarplan|mjop|begroting/i,/herstel|uitgevoerd|melding|afwijking/i,/samen|gezamen|afdeling|afstem/i,/register|gegeven|registratie|bron/i,/verplicht|keuring|controle|energiedoel/i,/leverancier|contract|oplevering/i];
   const fallback=['Welke afwijkingen vragen om een besluit voordat u de financiële gevolgen beoordeelt?',
     'Welke maatregelen krijgen voorrang en wat zijn de gevolgen als u de overige maatregelen uitstelt?',
     'Wat is er sinds de eerste meting verbeterd en wat verandert u daarom in het volgende jaarplan?'];
@@ -36,6 +47,8 @@ function reportParts(obj,r){
     const q=values[i].split('?')[0].trim();
     const step=r.plan.steps[i-1];
     const topic=prompts.get(step.title);
+    const index=r.plan.prioriteiten?.[i-1];
+    if(topic&&index!==undefined&&!keywords[index].test(q)){values[i]=topic;continue}
     const concrete=step.action.toLowerCase().split(/[^a-z]+/).some(w=>w.length>=6&&q.toLowerCase().includes(w));
     if(topic&&(!concrete||/fase|bevindingen|uitkomsten/i.test(q))){values[i]=topic;continue}
     if(i===4&&step.action.includes('open herstelpunten')){
