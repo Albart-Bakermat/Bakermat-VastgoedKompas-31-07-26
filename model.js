@@ -5,7 +5,7 @@ import {layers,scale,lightOf,band,percent,labelOf,stats,splitLayers,assess,balan
 export {band,percent,labelOf};
 
 export const VERSION = '2026.12';
-export const DEMO = 'https://assetflow-demo.bakermat-vas-0801.chatgpt.site';
+export const DEMO = 'https://bakermat-vastgoed-kompas-pro.vercel.app/assetflow-demo';
 export const CONTACT = 'https://www.bakermatvm.nl/contact';
 export const codes = ['A','B','C','D','E'];
 export const assetIntro='AssetFlow brengt gegevens over onderhoud, energieverbruik, kosten en huisvesting uit uw bestaande systemen samen. Zo kunnen bestuur, financiën en beheer dezelfde informatie gebruiken bij investeringsbesluiten.';
