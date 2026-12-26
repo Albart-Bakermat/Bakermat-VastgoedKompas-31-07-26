@@ -7,7 +7,7 @@ export function assetflow(compact=false){
     <div class="eyebrow">Van inzicht naar een besluit</div><h2>Wat kan AssetFlow voor uw organisatie betekenen?</h2>
     <p>${assetIntro}</p><p>${assetUse}</p>
     <p class="small">De demo gebruikt fictieve gegevens. Uw antwoorden en contactgegevens blijven buiten AssetFlow.</p>
-    <div class="actions"><a class="begin btn" href="${DEMO}" target="_blank" rel="noopener noreferrer">${icon('CirclePlay')}Bekijk AssetFlow-demo</a><a class="outline" href="/Bakermat-AssetFlow.pdf" target="_blank" rel="noopener noreferrer">Whitepaper (7 pagina’s)</a><a class="outline" href="/Bakermat-AssetFlow-Handleiding.pdf" target="_blank" rel="noopener noreferrer">Handleiding (38 pagina’s)</a>
+    <div class="actions"><a class="begin btn" href="${DEMO}" target="_blank" rel="noopener noreferrer">${icon('CirclePlay')}Bekijk AssetFlow-demo</a><a class="outline" href="/Bakermat-AssetFlow-20261226-v2.pdf" target="_blank" rel="noopener noreferrer">Whitepaper (7 pagina’s)</a><a class="outline" href="/Bakermat-AssetFlow-Handleiding-20261226-v2.pdf" target="_blank" rel="noopener noreferrer">Handleiding (38 pagina’s)</a>
     ${compact?'':`<a class="outline" href="${CONTACT}" target="_blank" rel="noopener noreferrer">Maak een afspraak met Bakermat</a>`}</div>
   </section>`;
 }
