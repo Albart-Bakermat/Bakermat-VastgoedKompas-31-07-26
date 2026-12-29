@@ -408,6 +408,7 @@ button:focus-visible,a:focus-visible,#side .brand:focus-visible{outline:3px soli
 <aside id="side"><div class="brand" role="button" aria-label="AssetFlow van Bakermat Vastgoedmanagement, naar het dashboard" tabindex="0" onkeydown="if(event.key==='Enter')this.click()"><img class="afmark" src="/assetflow-demo/bakermat-logo-donker.svg" alt="Bakermat Vastgoedmanagement"><div class="productbrand">Asset<span>Flow</span></div></div><button id="mobileclose" onclick="side.classList.remove('open')" aria-label="Sluiten">×</button><nav id="nav"></nav><div class="bvm"><small>Bakermat Vastgoedmanagement</small></div></aside>
 <main><header><button id="menu" onclick="side.classList.add('open')">☰</button><b id="crumb"></b><span class="muted">/</span><span id="current"></span><button class="push" id="searchBtn" onclick="searchAll()">Zoeken <small>Ctrl K</small></button><button onclick="help()" class="tag blue">Demo</button><button class="plain" id="bell" onclick="go(1)" aria-label="Acties"></button><button id="avatar" class="avatar" onclick="roles()">JV</button></header><div class="trail" id="trail" hidden></div><article id="app"></article></main><dialog id="modal"></dialog>
 <script>
+if (window.self !== window.top) document.querySelector('#welcome .footline')?.remove();
 let inclAF=false,dState=1,dLate=false,dExtension=false
 function vatLabel(){return inclAF?'Incl. btw':'Excl. btw'}
 function grossAF(x){return inclAF?Math.round(x*121)/100:x}
