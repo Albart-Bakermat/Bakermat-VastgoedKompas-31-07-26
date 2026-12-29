@@ -11,6 +11,47 @@
   <script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script>
   <script defer src="/_vercel/speed-insights/script.js"></script>
   <script type="module" src="/app.js"></script>
+  <style>
+    /* Startscherm in dezelfde maatvoering als de AssetFlow-demo, ook binnen bakermatvm.nl. */
+    #app .welcome{width:min(1200px,92%);padding-top:24px}
+    #app .stage{padding:0 clamp(20px,3.8vw,48px);border-radius:16px}
+    #app .mast{padding:17px 0;min-height:91px;gap:20px}
+    #app .mast .logo{width:242px;max-width:100%;min-width:0}
+    .welcome .mast nav{gap:10px;flex-shrink:0}
+    .welcome .mast button{color:#e6edf1;font:600 14px/1.45 Arial,sans-serif;padding:10px 12px;border-radius:7px;min-height:0}
+    .welcome .mast .outline{border-color:#ffffff45}
+    .welcome .splash{grid-template-columns:1.04fr .96fr;gap:16px}
+    .welcome .pitch{padding:42px 0 46px;container-type:inline-size}
+    .welcome .pitch .eyebrow{font-size:12px;line-height:1.45;letter-spacing:1.6px}
+    #app .pitch h1{font-size:5.35vw;min-height:clamp(54px,6.1vw,81px);font-size:min(clamp(54px,6.1vw,81px),13cqi);letter-spacing:-.055em;margin:15px 0 16px}
+    .welcome .pitch h2{font-size:clamp(24px,2.7vw,34px);line-height:1.16;letter-spacing:-.55px}
+    .welcome .pitch p{font-size:16px;max-width:490px;margin:17px 0 24px}
+    .welcome .pitch .actions{gap:10px;flex-wrap:wrap}
+    .welcome .pitch .actions button{width:auto;flex:0 1 auto;padding:12px 18px;font-size:14px;min-height:52px;border-radius:8px}
+    .welcome .campus{min-width:0;min-height:320px;align-self:stretch;grid-template-columns:minmax(0,1fr)}
+    .welcome .campus:before{opacity:.42}
+    .welcome .campus img{width:105%;max-width:620px;margin:5% -2% 0}
+    .welcome .campus span{left:42%;top:12%;font-size:12px;padding:8px 14px;font-weight:600}
+    @media(max-width:900px){
+      .welcome .pitch .actions button{min-height:46px;font-size:13px;padding:10px 12px}
+      .welcome .campus img{width:96%;margin:2% 0}
+    }
+    @media(max-width:680px){
+      #app .welcome{width:94%;padding-top:12px}
+      #app .stage{padding:0 20px;border-radius:12px}
+      #app .mast{padding:13px 0;min-height:70px;gap:8px}
+      #app .mast .logo{width:176px;max-width:176px}
+      .welcome .mast .trans{display:none}
+      .welcome .mast .outline{font-size:12px;padding:9px 8px}
+      .welcome .splash{grid-template-columns:minmax(0,1fr);gap:0}
+      .welcome .pitch{padding:29px 0 14px}
+      #app .pitch h1{min-height:0;font-size:8.5vw;font-size:min(clamp(49px,11vw,64px),13cqi)}
+      .welcome .campus{min-height:206px}
+      .welcome .campus img{width:96%;max-width:420px;margin:9% 0 4%}
+      .welcome .campus span{top:0;left:50%;transform:translateX(-50%);font-size:10px;padding:5px 10px}
+    }
+    @media(max-width:460px){.welcome .pitch .actions button{width:100%}}
+  </style>
 </head>
 <body>
   <div id="app">
@@ -25,11 +66,10 @@
         </header>
         <div class="splash">
           <div class="pitch">
-            <div class="eyebrow">Zelfscan voor bestuur, management en vastgoedteams</div>
+            <div class="eyebrow">Interactieve zelfscan</div>
             <h1>Vastgoed<span>Kompas</span></h1>
-            <h2>Heeft u grip op vastgoedbeheer en onderhoud?</h2>
-            <p>U beoordeelt op negen thema’s of uw vastgoedstrategie, budget en beschikbare mensen aansluiten op wat er in de praktijk nodig is.</p>
-            <p><strong>Na de volledige scan</strong> ziet u in één rapport wat goed werkt, waar u risico’s loopt en welke verbeteringen voorrang verdienen. Het eindadvies en het stappenplan voor het eerste jaar helpen u met uw team te bepalen wat u nu aanpakt en wat kan wachten.</p>
+            <h2>Heeft u grip op beheer en onderhoud?</h2>
+            <p>Beoordeel uw vastgoedorganisatie op negen thema’s. U krijgt een rapport met de belangrijkste risico’s, prioriteiten en een stappenplan voor het eerste jaar.</p>
             <div class="actions">
               <button type="button" class="begin" data-act="start" id="start">Start de scan</button>
               <button type="button" class="outline" data-act="example" id="example">Bekijk voorbeeldadvies</button>
@@ -37,6 +77,7 @@
           </div>
           <div class="campus">
             <img src="/assets/campus.svg" width="595" height="370" alt="Illustratie van een gebouwencomplex met verschillende functies">
+            <span aria-hidden="true">Uw vastgoed</span>
           </div>
         </div>
       </section>
